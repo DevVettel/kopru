@@ -37,6 +37,14 @@ describe('IyzicoConfigSchema', () => {
   it('declares its capabilities', () => {
     const provider = iyzico(keys);
     expect(provider.id).toBe('iyzico');
-    expect([...provider.capabilities]).toEqual(['charge', 'threeDS', 'refund', 'installments']);
+    expect([...provider.capabilities]).toEqual([
+      'charge',
+      'threeDS',
+      'refund',
+      'refund.partial',
+      'installments',
+      'installments.query',
+      'notifications',
+    ]);
   });
 });

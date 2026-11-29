@@ -4,6 +4,7 @@ import {
   err,
   type ChargeResult,
   type KopruError,
+  type Money,
   type ProviderContext,
   type RefundResult,
   type Result,
@@ -17,9 +18,12 @@ import {
   toIyzicoThreeDSInitRequest,
   toThreeDSInitResult,
 } from './mappers/payment.js';
+import { toInstallmentQueryResult, toIyzicoInstallmentRequest } from './mappers/installments.js';
+import { parseIyzicoNotification } from './mappers/notification.js';
 import { toIyzicoRefundRequest, toRefundResult } from './mappers/refund.js';
 import { toThreeDSCompletion } from './mappers/three-ds.js';
 import {
+  IyzicoInstallmentResponseSchema,
   IyzicoPaymentResponseSchema,
   IyzicoRefundResponseSchema,
   IyzicoThreeDSInitResponseSchema,
@@ -33,16 +37,20 @@ export const IYZICO_PATHS = {
   paymentDetail: '/payment/detail',
   refund: '/v2/payment/refund',
   cancel: '/payment/cancel',
+  installment: '/payment/iyzipos/installment',
 } as const;
 
 /**
- * Tam iade: ödeme detayından tahsil edilen tutar alınır ve `/v2/payment/refund` çağrılır.
- * Ödeme henüz gün sonundan geçmediyse (`10223`) aynı gün iptali (`/payment/cancel`) yapılır.
+ * İade: ödeme detayından tahsil edilen tutar alınır ve `/v2/payment/refund` çağrılır.
+ * Tam iadede ödeme henüz gün sonundan geçmediyse (`10223`) aynı gün iptali
+ * (`/payment/cancel`) yapılır. İptal kısmi tutar desteklemediğinden kısmi iadede `10223`
+ * `PAYMENT_REFUND_FAILED` olarak döner.
  */
 async function refundPayment(
   config: IyzicoConfig,
   ctx: ProviderContext,
   paymentId: string,
+  amount: Money | undefined,
 ): Promise<Result<RefundResult, KopruError>> {
   const detail = await callIyzico(config, ctx, {
     path: IYZICO_PATHS.paymentDetail,
@@ -53,17 +61,17 @@ async function refundPayment(
   });
   if (!detail.ok) return dropEnvelope(detail);
 
-  const request = toIyzicoRefundRequest(detail.value, config);
-  if (!request.ok) return request;
+  const plan = toIyzicoRefundRequest(detail.value, config, amount);
+  if (!plan.ok) return plan;
 
   const refunded = await callIyzico(config, ctx, {
     path: IYZICO_PATHS.refund,
-    body: request.value,
+    body: plan.value.request,
     responseSchema: IyzicoRefundResponseSchema,
     operation: 'refund',
   });
   if (refunded.ok) return toRefundResult(refunded.value, paymentId, ctx.now());
-  if (refunded.error.envelope?.errorCode !== IYZICO_REQUIRES_DAY_END) {
+  if (plan.value.partial || refunded.error.envelope?.errorCode !== IYZICO_REQUIRES_DAY_END) {
     return err(refunded.error.error);
   }
 
@@ -101,7 +109,8 @@ function missingOrderId(paymentId: string): Result<ChargeResult, KopruError> {
 /**
  * iyzico ödeme sağlayıcısı fabrikası. Konfigürasyon geçersizse `ConfigurationError` fırlatır.
  *
- * Yetenekler: `charge` (non-3DS), `threeDS`, `refund` (tam iade), `installments`.
+ * Yetenekler: `charge` (non-3DS), `threeDS`, `refund`, `refund.partial`, `installments`,
+ * `installments.query` (BIN bazlı taksit sorgusu), `notifications` (webhook doğrulaması).
  *
  * @example
  * const payments = createPaymentClient({
@@ -111,7 +120,15 @@ function missingOrderId(paymentId: string): Result<ChargeResult, KopruError> {
 export const iyzico = definePaymentProvider({
   id: IYZICO_PROVIDER_ID,
   configSchema: IyzicoConfigSchema,
-  capabilities: ['charge', 'threeDS', 'refund', 'installments'],
+  capabilities: [
+    'charge',
+    'threeDS',
+    'refund',
+    'refund.partial',
+    'installments',
+    'installments.query',
+    'notifications',
+  ],
   create: (config) => ({
     async charge(input, ctx) {
       const request = toIyzicoPaymentRequest(input, config);
@@ -159,7 +176,25 @@ export const iyzico = definePaymentProvider({
     },
 
     refund(input, ctx) {
-      return refundPayment(config, ctx, input.transactionId);
+      return refundPayment(config, ctx, input.transactionId, input.amount);
+    },
+
+    async queryInstallments(input, ctx) {
+      const request = toIyzicoInstallmentRequest(input, config);
+      if (!request.ok) return request;
+      const response = await callIyzico(config, ctx, {
+        path: IYZICO_PATHS.installment,
+        body: request.value,
+        responseSchema: IyzicoInstallmentResponseSchema,
+        operation: 'payment',
+        idempotent: true,
+      });
+      if (!response.ok) return dropEnvelope(response);
+      return toInstallmentQueryResult(response.value, input);
+    },
+
+    parseNotification(input) {
+      return Promise.resolve(parseIyzicoNotification(input, config));
     },
   }),
 });
