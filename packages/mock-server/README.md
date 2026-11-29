@@ -89,7 +89,7 @@ Kayda alınan isteklerin başlıkları, sorgu parametreleri ve gövdesi `@kopru/
 
 ### `iyzico` (`/iyzico`)
 
-iyzico API'sinin (`/payment/auth`, `/payment/3dsecure/initialize`, `/payment/3dsecure/auth`, `/payment/detail`, `/v2/payment/refund`, `/payment/cancel`) taklidi. Her istekte IYZWSv2 imzası doğrulanır; kimlik bilgileri `IYZICO_MOCK_API_KEY` ve `IYZICO_MOCK_SECRET_KEY` sabitleriyle dışa aktarılır. Ödemeler sunucu ömrü boyunca bellekte tutulur; ödeme kimlikleri `10000001`'den başlayarak artar.
+iyzico API'sinin (`/payment/auth`, `/payment/3dsecure/initialize`, `/payment/3dsecure/auth`, `/payment/detail`, `/v2/payment/refund`, `/payment/cancel`, `/payment/iyzipos/installment`) taklidi. Her istekte IYZWSv2 imzası doğrulanır; kimlik bilgileri `IYZICO_MOCK_API_KEY` ve `IYZICO_MOCK_SECRET_KEY` sabitleriyle dışa aktarılır. Ödemeler sunucu ömrü boyunca bellekte tutulur; ödeme kimlikleri `10000001`'den başlayarak artar.
 
 Kart numaraları iyzico'nun resmi sandbox test kartlarıyla aynıdır (zaman aşımı kartı hariç):
 
@@ -116,6 +116,18 @@ Kart numaraları iyzico'nun resmi sandbox test kartlarıyla aynıdır (zaman aş
 | `4000000000000002` | Köprü'ye özgü: yanıt 10 sn gecikir (zaman aşımı testleri)      |
 
 Hata kartları non-3DS tahsilatta hemen, 3DS akışında ise `/payment/3dsecure/auth` aşamasında hata döner. 3DS başlatma yanıtındaki `threeDSHtmlContent`, callback alanlarını (`status`, `paymentId`, `conversationData`, `conversationId`, `mdStatus`) `callbackUrl` adresine otomatik POST eden bir sayfadır. Hatalı imza `1000`, sepet toplamı uyuşmazlığı `5062`, çözülemeyen gövde `11`, bulunamayan ödeme `5087` döner.
+
+**Kısmi iade:** Gün sonu yapılmış kartta (`5400360000000003`) `/v2/payment/refund` tahsil edilen tutardan küçük tutarlarla tekrar çağrılabilir; toplam iade kalan tutarı aşarsa `10245` (`QUOTA`) döner. Kısmi iade yapılmış ödeme iptal edilemez.
+
+**Taksit sorgusu:** `/payment/iyzipos/installment` yalnızca `IYZICO_MOCK_BINS` tablosundaki BIN'leri tanır (8 haneli sorgularda ilk 6 hane); diğerleri için `installmentDetails` boş döner. Taksit tutarları `IYZICO_MOCK_INSTALLMENT_RATES_PER_MILLE` vade farklarıyla deterministik hesaplanır.
+
+| BIN      | Kart                                     | Taksitler         |
+| -------- | ---------------------------------------- | ----------------- |
+| `552879` | Halkbank, MasterCard kredi, Paraf        | 1, 2, 3, 6, 9     |
+| `540036` | Garanti Bankası, MasterCard kredi, Bonus | 1, 2, 3, 6, 9, 12 |
+| `460345` | Denizbank, Visa banka kartı, Bankamatik  | 1                 |
+
+**Webhook:** iyzico webhook adresi istek başına değil panelden tanımlandığı için mock bildirimi kendisi göndermez. `createIyzicoMockNotification({ paymentId, paymentConversationId, secretKey })`, dokümandaki formülle (`X-IYZ-SIGNATURE-V3`) imzalanmış `{ headers, body }` üretir; bunu kendi bildirim ucunuza gönderebilir veya doğrudan `parseNotification`'a verebilirsiniz.
 
 ### `yurtici` (`/yurtici`)
 

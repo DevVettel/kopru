@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { defineMockPlugin } from '../../plugin.js';
 import { renderAutoPostPage } from '../../three-ds.js';
 import {
+  IYZICO_MOCK_BINS,
   IYZICO_MOCK_FAILURE_CARDS,
+  IYZICO_MOCK_INSTALLMENT_RATES_PER_MILLE,
   IYZICO_MOCK_NON_REFUNDABLE_CARD,
   IYZICO_MOCK_SETTLED_CARD,
   IYZICO_MOCK_SUCCESS_CARD,
@@ -17,6 +19,7 @@ import {
 } from './cards.js';
 
 export * from './cards.js';
+export * from './notifications.js';
 
 /** Mock iyzico'nun kabul ettiği API anahtarı. */
 export const IYZICO_MOCK_API_KEY = 'sandbox-kopru-mock-api-key';
@@ -46,6 +49,10 @@ const PaymentRequestSchema = z.object({
 const ThreeDSInitRequestSchema = PaymentRequestSchema.extend({ callbackUrl: z.url() });
 const PaymentReferenceSchema = z.object({ paymentId: IdSchema });
 const RefundRequestSchema = z.object({ paymentId: IdSchema, price: PriceSchema });
+const InstallmentRequestSchema = z.object({
+  binNumber: z.string().regex(/^(\d{6}|\d{8})$/),
+  price: PriceSchema,
+});
 
 type PaymentRequest = z.infer<typeof PaymentRequestSchema>;
 
@@ -60,6 +67,8 @@ interface MockPayment {
   installment: number;
   cardNumber: string;
   status: 'pending-3ds' | 'paid' | 'refunded' | 'cancelled';
+  /** Şimdiye kadar iade edilen tutar (kuruş). */
+  refundedKurus: number;
   /** 3DS bekleyen ödemelerde bankanın döneceği `mdStatus`. */
   mdStatus: string;
 }
@@ -90,6 +99,12 @@ const REQUIRES_DAY_END = failure({
   errorCode: '10223',
   errorGroup: 'REQUIRES_DAY_END',
   errorMessage: 'Gün sonu yapılmalı',
+});
+const REFUND_QUOTA_EXCEEDED = failure({
+  errorCode: '10245',
+  errorGroup: 'QUOTA',
+  errorMessage:
+    'Ödeme kırılımına ait verilen iade tutarı ve önceden iade edilen toplam tutar kırılımın tutarından büyük olamaz',
 });
 const GENERAL_ERROR = failure({
   errorCode: '10202',
@@ -123,8 +138,10 @@ export function verifyIyzicoAuthorization(
   );
 }
 
+const toKurus = (value: number): number => Math.round(value * 100);
+const fromKurus = (kurus: number): number => kurus / 100;
+
 function sumMatches(request: PaymentRequest): boolean {
-  const toKurus = (value: number): number => Math.round(value * 100);
   const total = request.basketItems.reduce((sum, item) => sum + toKurus(item.price), 0);
   return total === toKurus(request.price);
 }
@@ -152,14 +169,15 @@ function paymentBody(payment: MockPayment, now: number) {
 
 /**
  * iyzico API taklidi. Non-3DS tahsilat, 3DS başlatma/tamamlama, ödeme detayı, tutar bazlı
- * iade ve iptal uç noktalarını; IYZWSv2 imza doğrulamasıyla birlikte sunar.
+ * (tam/kısmi) iade, iptal ve taksit sorgusu uç noktalarını; IYZWSv2 imza doğrulamasıyla
+ * birlikte sunar.
  * Kimlik bilgileri: {@link IYZICO_MOCK_API_KEY} / {@link IYZICO_MOCK_SECRET_KEY}.
  */
 export const iyzicoPlugin = defineMockPlugin({
   name: 'iyzico',
   basePath: BASE_PATH,
   description:
-    'iyzico ödeme API taklidi: non-3DS tahsilat, 3D Secure, ödeme detayı, iade ve iptal (IYZWSv2 imza doğrulamalı).',
+    'iyzico ödeme API taklidi: non-3DS tahsilat, 3D Secure, ödeme detayı, tam/kısmi iade, iptal ve taksit sorgusu (IYZWSv2 imza doğrulamalı). İmzalı webhook istekleri createIyzicoMockNotification ile üretilir.',
   scenarios: [
     {
       id: 'charge-success',
@@ -206,6 +224,28 @@ export const iyzicoPlugin = defineMockPlugin({
       id: 'three-ds-init-failure',
       description: '3DS başlatma 10202 hatasıyla başarısız olur.',
       trigger: `cardNumber=${IYZICO_MOCK_THREEDS_INIT_FAIL_CARD}`,
+    },
+    {
+      id: 'refund-partial',
+      description:
+        'Gün sonu yapılmış ödemede (settled kart) tutar bazlı kısmi iade; toplam iade tahsil edilen tutara ulaşana kadar tekrarlanabilir.',
+      trigger: `POST /v2/payment/refund, price < paidPrice, cardNumber=${IYZICO_MOCK_SETTLED_CARD}`,
+    },
+    {
+      id: 'refund-quota-exceeded',
+      description: 'İade tutarı kalan iade edilebilir tutarı aşarsa 10245 (QUOTA) döner.',
+      trigger: 'POST /v2/payment/refund, price > kalan tutar',
+    },
+    {
+      id: 'installment-query-known-bin',
+      description:
+        'Bilinen BIN için kart bilgileri ve deterministik vade farklı taksit tutarları döner (IYZICO_MOCK_BINS).',
+      trigger: `POST /payment/iyzipos/installment, binNumber=${IYZICO_MOCK_SUCCESS_CARD.slice(0, 6)}`,
+    },
+    {
+      id: 'installment-query-unknown-bin',
+      description: 'Tanınmayan BIN için installmentDetails boş döner.',
+      trigger: 'POST /payment/iyzipos/installment, binNumber=IYZICO_MOCK_BINS dışında',
     },
     {
       id: 'invalid-signature',
@@ -270,6 +310,7 @@ export const iyzicoPlugin = defineMockPlugin({
         cardNumber,
         status,
         mdStatus,
+        refundedKurus: 0,
       };
       payments.set(payment.paymentId, payment);
       return payment;
@@ -352,16 +393,15 @@ export const iyzicoPlugin = defineMockPlugin({
       if (payment?.status !== 'paid') return c.json(PAYMENT_NOT_FOUND);
       if (payment.cardNumber === IYZICO_MOCK_NON_REFUNDABLE_CARD) return c.json(GENERAL_ERROR);
       if (payment.cardNumber !== IYZICO_MOCK_SETTLED_CARD) return c.json(REQUIRES_DAY_END);
-      if (read.data.price > payment.paidPrice) {
-        return c.json(
-          failure({
-            errorCode: '10232',
-            errorGroup: 'INVALID_AMOUNT',
-            errorMessage: 'Geçersiz tutar',
-          }),
-        );
+      const requested = toKurus(read.data.price);
+      if (requested > toKurus(payment.paidPrice) - payment.refundedKurus) {
+        return c.json(REFUND_QUOTA_EXCEEDED);
       }
-      payment.status = 'refunded';
+      payment.refundedKurus += requested;
+      // İlk iade dışındaki iadeler, toplam iade edilen tutarla ayrı bir referans alır.
+      const refundNumber =
+        payment.refundedKurus === requested ? '' : `-${String(payment.refundedKurus)}`;
+      if (payment.refundedKurus === toKurus(payment.paidPrice)) payment.status = 'refunded';
       return c.json({
         status: 'success',
         locale: 'tr',
@@ -370,7 +410,7 @@ export const iyzicoPlugin = defineMockPlugin({
         price: read.data.price,
         currency: payment.currency,
         hostReference: `mock-host-${payment.paymentId}`,
-        refundHostReference: `mock-refund-${payment.paymentId}`,
+        refundHostReference: `mock-refund-${payment.paymentId}${refundNumber}`,
       });
     });
 
@@ -380,6 +420,7 @@ export const iyzicoPlugin = defineMockPlugin({
       const payment = payments.get(read.data.paymentId);
       if (payment?.status !== 'paid') return c.json(PAYMENT_NOT_FOUND);
       if (
+        payment.refundedKurus > 0 ||
         payment.cardNumber === IYZICO_MOCK_NON_REFUNDABLE_CARD ||
         payment.cardNumber === IYZICO_MOCK_SETTLED_CARD
       ) {
@@ -395,6 +436,48 @@ export const iyzicoPlugin = defineMockPlugin({
         currency: payment.currency,
         hostReference: `mock-host-${payment.paymentId}`,
         cancelHostReference: `mock-cancel-${payment.paymentId}`,
+      });
+    });
+
+    app.post('/payment/iyzipos/installment', async (c) => {
+      const read = await readBody(c, InstallmentRequestSchema);
+      if (!read.ok) return read.response;
+      const bin = read.data.binNumber.slice(0, 6);
+      const card = IYZICO_MOCK_BINS.get(bin);
+      const price = toKurus(read.data.price);
+      const installmentDetails =
+        card === undefined
+          ? []
+          : [
+              {
+                binNumber: bin,
+                price: read.data.price,
+                cardType: card.cardType,
+                cardAssociation: card.cardAssociation,
+                cardFamilyName: card.cardFamilyName,
+                force3ds: 0,
+                bankCode: card.bankCode,
+                bankName: card.bankName,
+                forceCvc: 0,
+                commercial: card.commercial,
+                dccEnabled: 0,
+                agricultureEnabled: 0,
+                installmentPrices: card.installments.map((installmentNumber) => {
+                  const rate = IYZICO_MOCK_INSTALLMENT_RATES_PER_MILLE.get(installmentNumber) ?? 0;
+                  const total = Math.round((price * (1000 + rate)) / 1000);
+                  return {
+                    installmentNumber,
+                    installmentPrice: fromKurus(Math.round(total / installmentNumber)),
+                    totalPrice: fromKurus(total),
+                  };
+                }),
+              },
+            ];
+      return c.json({
+        status: 'success',
+        locale: 'tr',
+        systemTime: Date.now(),
+        installmentDetails,
       });
     });
   },
