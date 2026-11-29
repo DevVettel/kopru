@@ -142,13 +142,13 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.21)
+        version: 2.1.11(hono@4.13.22)
       '@kopru/core':
         specifier: workspace:^
         version: link:../core
       hono:
-        specifier: ^4.13.21
-        version: 4.13.21
+        specifier: ^4.13.22
+        version: 4.13.22
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1241,8 +1241,8 @@ packages:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
     engines: {node: '>=20'}
 
-  hono@4.13.21:
-    resolution: {integrity: sha512-h9UsguqfVk4kjUwLvQpHOmOaJpW10jz9lp8bvKUUa04wJG/fabKFBqXZ06D6LFaeKQZtUZRVeg0gfkTTEsX7Mw==}
+  hono@4.13.22:
+    resolution: {integrity: sha512-wncKd5/40Pj8grx0RZ2fgNIicFEmVFwIHT5UFLTnphR8I6AQWFf9c2JoM6ZJ9g8y4pMzg3sNlCVNe0m2Yclg0Q==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -2060,9 +2060,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@hono/node-server@2.1.11(hono@4.13.21)':
+  '@hono/node-server@2.1.11(hono@4.13.22)':
     dependencies:
-      hono: 4.13.21
+      hono: 4.13.22
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2671,7 +2671,7 @@ snapshots:
     dependencies:
       hookified: 1.15.1
 
-  hono@4.13.21: {}
+  hono@4.13.22: {}
 
   hookified@1.15.1: {}
 
