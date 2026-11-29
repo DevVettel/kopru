@@ -1,8 +1,14 @@
-import type { ChargeRequestInput, ThreeDSInitRequestInput } from '@kopru/core';
+import type {
+  ChargeRequestInput,
+  NotificationRequestInput,
+  ThreeDSInitRequestInput,
+} from '@kopru/core';
 import {
   IYZICO_MOCK_API_KEY,
   IYZICO_MOCK_SECRET_KEY,
   IYZICO_MOCK_SUCCESS_CARD,
+  createIyzicoMockNotification,
+  type IyzicoMockNotificationInput,
 } from '@kopru/mock-server';
 import { inject } from 'vitest';
 import type { IyzicoConfigInput } from '../src/index.js';
@@ -58,4 +64,17 @@ export function threeDSInput(
   cardNumber: string = IYZICO_MOCK_SUCCESS_CARD,
 ): ThreeDSInitRequestInput {
   return { ...chargeInput(cardNumber), callbackUrl: 'https://shop.example/3ds/callback' };
+}
+
+/** Mock gizli anahtarıyla imzalanmış iyzico webhook isteği. */
+export function notificationInput(
+  overrides: Partial<IyzicoMockNotificationInput> = {},
+): NotificationRequestInput {
+  return createIyzicoMockNotification({
+    paymentId: '10000001',
+    paymentConversationId: 'ORDER-1',
+    iyziEventTime: Date.parse('2026-11-21T10:00:00Z'),
+    secretKey: IYZICO_MOCK_SECRET_KEY,
+    ...overrides,
+  });
 }
