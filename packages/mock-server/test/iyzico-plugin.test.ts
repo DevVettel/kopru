@@ -9,6 +9,7 @@ import {
   IYZICO_MOCK_SUCCESS_CARD,
   IYZICO_MOCK_THREEDS_INIT_FAIL_CARD,
   IYZICO_MOCK_THREEDS_MD0_CARD,
+  createIyzicoMockNotification,
   createMockApp,
   iyzicoPlugin,
   verifyIyzicoAuthorization,
@@ -121,7 +122,7 @@ describe('iyzicoPlugin', () => {
     });
 
     const tooMuch = await call('/v2/payment/refund', { paymentId: '10000002', price: '99.00' });
-    expect(tooMuch.json).toMatchObject({ errorCode: '10232' });
+    expect(tooMuch.json).toMatchObject({ errorCode: '10245', errorGroup: 'QUOTA' });
     expect((await call('/payment/cancel', { paymentId: '10000002' })).json).toMatchObject({
       errorCode: '10202',
     });
@@ -188,5 +189,104 @@ describe('iyzicoPlugin', () => {
     );
     const auth = await call('/payment/3dsecure/auth', { paymentId: '10000001' });
     expect(auth.json).toMatchObject({ status: 'failure', errorCode: '10005' });
+  });
+
+  it('refunds partially until the paid amount is exhausted and then blocks cancel', async () => {
+    const call = setup();
+    await call('/payment/auth', payment(IYZICO_MOCK_SETTLED_CARD));
+    const first = await call('/v2/payment/refund', { paymentId: '10000001', price: '4.00' });
+    expect(first.json).toMatchObject({
+      status: 'success',
+      price: 4,
+      refundHostReference: 'mock-refund-10000001',
+    });
+    const second = await call('/v2/payment/refund', { paymentId: '10000001', price: '6.00' });
+    expect(second.json).toMatchObject({
+      price: 6,
+      refundHostReference: 'mock-refund-10000001-1000',
+    });
+    const over = await call('/v2/payment/refund', { paymentId: '10000001', price: '0.51' });
+    expect(over.json).toMatchObject({ errorCode: '10245' });
+    const last = await call('/v2/payment/refund', { paymentId: '10000001', price: '0.50' });
+    expect(last.json).toMatchObject({ status: 'success' });
+    const done = await call('/v2/payment/refund', { paymentId: '10000001', price: '0.01' });
+    expect(done.json).toMatchObject({ errorCode: '5087' });
+  });
+
+  it('does not cancel a payment that was partially refunded', async () => {
+    const call = setup();
+    await call('/payment/auth', payment(IYZICO_MOCK_SUCCESS_CARD));
+    const payments = (await call('/payment/detail', { paymentId: '10000001' })).json;
+    expect(payments).toMatchObject({ status: 'success' });
+    // Aynı gün ödeme tutar bazlı iade edilemez; iptal ise kısmi iade yoksa çalışır.
+    expect(
+      (await call('/v2/payment/refund', { paymentId: '10000001', price: '1.00' })).json,
+    ).toMatchObject({ errorCode: '10223' });
+    expect((await call('/payment/cancel', { paymentId: '10000001' })).json).toMatchObject({
+      status: 'success',
+    });
+  });
+
+  it('answers installment queries for known BINs with deterministic prices', async () => {
+    const call = setup();
+    const known = await call('/payment/iyzipos/installment', {
+      locale: 'tr',
+      binNumber: '55287900',
+      price: '100.00',
+    });
+    expect(known.json).toMatchObject({
+      status: 'success',
+      installmentDetails: [
+        {
+          binNumber: '552879',
+          bankName: 'Halkbank',
+          cardType: 'CREDIT_CARD',
+          cardAssociation: 'MASTER_CARD',
+          cardFamilyName: 'Paraf',
+          commercial: 0,
+          installmentPrices: [
+            { installmentNumber: 1, installmentPrice: 100, totalPrice: 100 },
+            { installmentNumber: 2, installmentPrice: 51.25, totalPrice: 102.5 },
+            { installmentNumber: 3, installmentPrice: 34.5, totalPrice: 103.5 },
+            { installmentNumber: 6, installmentPrice: 17.75, totalPrice: 106.5 },
+            { installmentNumber: 9, installmentPrice: 12.17, totalPrice: 109.5 },
+          ],
+        },
+      ],
+    });
+
+    const unknown = await call('/payment/iyzipos/installment', {
+      binNumber: '999999',
+      price: '100.00',
+    });
+    expect(unknown.json).toMatchObject({ status: 'success', installmentDetails: [] });
+
+    const invalid = await call('/payment/iyzipos/installment', { binNumber: '1234567', price: 1 });
+    expect(invalid.json).toMatchObject({ status: 'failure', errorCode: '11' });
+  });
+
+  it('creates webhook requests signed with the documented formula', () => {
+    const request = createIyzicoMockNotification({
+      paymentId: '10000001',
+      paymentConversationId: 'ORDER-1',
+      iyziEventTime: 1_764_000_000_000,
+      secretKey: IYZICO_MOCK_SECRET_KEY,
+    });
+    const body = z.record(z.string(), z.unknown()).parse(JSON.parse(request.body));
+    expect(body).toMatchObject({
+      paymentId: '10000001',
+      paymentConversationId: 'ORDER-1',
+      status: 'SUCCESS',
+      iyziEventType: 'API_AUTH',
+      iyziPaymentId: 10000001,
+    });
+    expect(request.headers['X-IYZ-SIGNATURE-V3']).toBe(
+      hmac(
+        'sha256',
+        IYZICO_MOCK_SECRET_KEY,
+        `${IYZICO_MOCK_SECRET_KEY}API_AUTH10000001ORDER-1SUCCESS`,
+        'hex',
+      ),
+    );
   });
 });

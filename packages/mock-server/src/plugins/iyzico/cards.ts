@@ -114,3 +114,68 @@ export const IYZICO_MOCK_FAILURE_CARDS: ReadonlyMap<string, IyzicoMockFailure> =
     },
   ],
 ]);
+
+/** Taksit sorgusunda bilinen bir BIN'in kart bilgileri. */
+export interface IyzicoMockBin {
+  readonly bankName: string;
+  readonly bankCode: number;
+  readonly cardType: 'CREDIT_CARD' | 'DEBIT_CARD' | 'PREPAID_CARD';
+  readonly cardAssociation: 'VISA' | 'MASTER_CARD' | 'AMERICAN_EXPRESS' | 'TROY';
+  readonly cardFamilyName: string;
+  readonly commercial: 0 | 1;
+  /** Sunulan taksit sayıları (tek çekim dahil). */
+  readonly installments: readonly number[];
+}
+
+/**
+ * Taksit sorgusunun tanıdığı BIN'ler (6 hane; 8 haneli sorgularda ilk 6 hane kullanılır).
+ * Listede olmayan BIN'ler için `installmentDetails` boş döner.
+ */
+export const IYZICO_MOCK_BINS: ReadonlyMap<string, IyzicoMockBin> = new Map([
+  [
+    IYZICO_MOCK_SUCCESS_CARD.slice(0, 6),
+    {
+      bankName: 'Halkbank',
+      bankCode: 12,
+      cardType: 'CREDIT_CARD',
+      cardAssociation: 'MASTER_CARD',
+      cardFamilyName: 'Paraf',
+      commercial: 0,
+      installments: [1, 2, 3, 6, 9],
+    },
+  ],
+  [
+    IYZICO_MOCK_SETTLED_CARD.slice(0, 6),
+    {
+      bankName: 'Garanti Bankası',
+      bankCode: 62,
+      cardType: 'CREDIT_CARD',
+      cardAssociation: 'MASTER_CARD',
+      cardFamilyName: 'Bonus',
+      commercial: 0,
+      installments: [1, 2, 3, 6, 9, 12],
+    },
+  ],
+  [
+    '460345',
+    {
+      bankName: 'Denizbank',
+      bankCode: 134,
+      cardType: 'DEBIT_CARD',
+      cardAssociation: 'VISA',
+      cardFamilyName: 'Bankamatik',
+      commercial: 0,
+      installments: [1],
+    },
+  ],
+]);
+
+/** Taksit sayısı → vade farkı (binde). Mock'un taksit tutarlarını deterministik üretmesi için. */
+export const IYZICO_MOCK_INSTALLMENT_RATES_PER_MILLE: ReadonlyMap<number, number> = new Map([
+  [1, 0],
+  [2, 25],
+  [3, 35],
+  [6, 65],
+  [9, 95],
+  [12, 125],
+]);
