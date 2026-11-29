@@ -96,6 +96,8 @@ export const IYZICO_ERROR_MAP: ReadonlyMap<string, KopruErrorCode> = new Map([
     '26',
     '27',
     '10205',
+    '5006',
+    '5007',
     '5008',
     '5050',
     '5062',

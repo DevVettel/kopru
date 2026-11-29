@@ -71,7 +71,7 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 
 ---
 
-## M8: `@kopru/iyzico` Genişletmesi ⬜
+## M8: `@kopru/iyzico` Genişletmesi ✅
 
 **Amaç:** iyzico ile kısmi iade, BIN bazlı taksit sorgusu ve bildirim doğrulaması.
 
@@ -86,6 +86,16 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 | M8.6 | Contract + entegrasyon testleri, README yetenek tablosu                                                                                |                                   |
 
 **Bitti sayılır:** Yeni yetenekler contract testlerini ve mock senaryolarını geçer.
+
+**Durum (2026-11-29):** M8.0–M8.6 tamamlandı. Notlar:
+
+- **M8.0:** Kısmi iade, taksit sorgusu ve webhook ayrıntıları docs.iyzico.com'dan doğrulanıp [payment-iyzico/NOTES.md](../../packages/payment-iyzico/NOTES.md) §3'e yazıldı. Doğrulanamayanlar (taksit tutarlarının JSON tipi, tanınmayan BIN kodu, `iyziEventTime` birimi) orada işaretlidir.
+- **M8.1:** Kısmi iade `/v2/payment/refund` ile yapılır. Aynı gün yapılan ödemede kısmi iade iptale çevrilmez (iptal tam tutarı geri verir), `PAYMENT_REFUND_FAILED` (`10223`) döner. Tahsil edilen tutara eşit tutar tam iade gibi işlenir.
+- **M8.2:** `/payment/iyzipos/installment`; yalnızca TRY. Tek çekim her zaman sonuçtadır.
+- **M8.3:** `X-IYZ-SIGNATURE-V3` (doğrudan API ve ortak ödeme sayfası biçimleri). iyzico gövdesinde tutar olmadığından `amount` boştur.
+- **M8.4:** 3DS v1'de kalındı. v2, başlatmadaki tutar/sepet/para birimini ister ve bunlar callback'te güvenilir biçimde bulunmaz; sözleşme değişikliği Faz 3'te sanal POS'larla birlikte ele alınacak (NOTES.md §6.10).
+- **M8.5:** Mock: kısmi iade ve kalan tutar (`10245`), taksit sorgusu (3 bilinen BIN, bilinmeyen BIN), `createIyzicoMockNotification`. Tutarı aşan iade kodu `10232` → `10245` (dokümanla uyumlu).
+- **M8.6:** Contract testleri artık gün sonu yapılmış kartla çalışır (kısmi iade testi aynı gün ödemede anlamlı değildir). iyzico: 95 test, mock server: 99 test.
 
 ---
 

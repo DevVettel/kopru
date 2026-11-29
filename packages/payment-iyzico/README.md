@@ -2,7 +2,7 @@
 
 # @kopru/iyzico
 
-Köprü'nün [iyzico](https://www.iyzico.com/) ödeme sağlayıcısı. iyzico API'sini `@kopru/core` ödeme sözleşmesinin arkasına yerleştirir: non-3DS tahsilat, 3D Secure ve tam iade tek bir standart API ile yapılır.
+Köprü'nün [iyzico](https://www.iyzico.com/) ödeme sağlayıcısı. iyzico API'sini `@kopru/core` ödeme sözleşmesinin arkasına yerleştirir: non-3DS tahsilat, 3D Secure, tam/kısmi iade, BIN bazlı taksit sorgusu ve webhook doğrulaması tek bir standart API ile yapılır.
 
 > [!WARNING]
 > Köprü `0.x` sürümlerinde. API, küçük (minor) sürümler arasında değişebilir. iyzico sandbox'ına karşı henüz uçtan uca denenmedi; testler mock server'a karşı çalışır.
@@ -17,13 +17,15 @@ Node.js 22 ya da üzeri gerekir.
 
 ## Yetenekler
 
-| Yetenek          | Destek | Not                                                          |
-| ---------------- | ------ | ------------------------------------------------------------ |
-| `charge`         | ✅     | Non-3DS tahsilat (hesabınızda iyzico tarafından açılmalıdır) |
-| `threeDS`        | ✅     | `initThreeDS` + `completeThreeDS`                            |
-| `refund`         | ✅     | Tam iade (aynı gün ise otomatik olarak iptal edilir)         |
-| `installments`   | ✅     | iyzico'nun desteklediği taksit sayıları                      |
-| `refund.partial` | ❌     | Faz 2                                                        |
+| Yetenek              | Destek | Not                                                               |
+| -------------------- | ------ | ----------------------------------------------------------------- |
+| `charge`             | ✅     | Non-3DS tahsilat (hesabınızda iyzico tarafından açılmalıdır)      |
+| `threeDS`            | ✅     | `initThreeDS` + `completeThreeDS`                                 |
+| `refund`             | ✅     | Tam iade (aynı gün ise otomatik olarak iptal edilir)              |
+| `refund.partial`     | ✅     | Tutar bazlı iade; yalnızca gün sonu yapılmış ödemelerde           |
+| `installments`       | ✅     | iyzico'nun desteklediği taksit sayıları                           |
+| `installments.query` | ✅     | `queryInstallments` — BIN bazlı taksit seçenekleri (yalnızca TRY) |
+| `notifications`      | ✅     | `parseNotification` — `X-IYZ-SIGNATURE-V3` imzalı webhook         |
 
 ## Konfigürasyon
 
@@ -115,6 +117,55 @@ const refund = await payments.refund({ transactionId: result.value.transactionId
 ```
 
 iyzico'da aynı gün yapılan ödemeler iade edilemez, iptal edilir. Köprü bunu sizin yerinize yönetir: önce tutar bazlı iade (`/v2/payment/refund`) denenir; iyzico "gün sonu yapılmalı" (`10223`) derse ödeme iptal edilir (`/payment/cancel`). İade edilen tutar, müşteriden tahsil edilen tutardır.
+
+### Kısmi iade
+
+```ts
+const partial = await payments.refund({
+  transactionId: result.value.transactionId,
+  amount: { value: 2500, currency: 'TRY' }, // 25,00 TL
+});
+```
+
+- Kısmi iade birden çok kez yapılabilir; toplam iade tahsil edilen tutarı aşarsa iyzico `10245` döner (`PAYMENT_REFUND_FAILED`).
+- İptal kısmi tutarı desteklemediği için **aynı gün** yapılan ödemede kısmi iade `PAYMENT_REFUND_FAILED` (`providerCode: '10223'`) döner; ödeme iptal edilmez. Ertesi gün tekrar deneyin veya tam iade yapın.
+- Tahsil edilen tutara eşit bir tutar tam iade gibi işlenir (gerekirse iptal edilir).
+- iyzico, çok kalemli sepetlerde tutar bazlı iade yerine kalem bazlı iadeyi önerir; Köprü şimdilik yalnızca tutar bazlı iadeyi kullanır.
+
+### Taksit sorgusu
+
+```ts
+const options = await payments.queryInstallments({
+  bin: '55287900', // kartın ilk 6 veya 8 hanesi
+  amount: { value: 10_000, currency: 'TRY' },
+});
+if (options.ok) {
+  // options.value.cardFamily → 'Paraf', options.value.options → [{ installments: 1, … }, …]
+}
+```
+
+Seçenekler taksit sayısına göre artan sıradadır; tek çekim her zaman bulunur. Tanınmayan BIN `PAYMENT_INVALID_CARD`, TRY dışı tutar ağ isteği yapılmadan `VALIDATION_FAILED` döner.
+
+### Webhook (bildirim) doğrulaması
+
+iyzico panelinde webhook adresi ve **imza özelliği** (`X-IYZ-SIGNATURE-V3`) açık olmalıdır. İmza ham gövde üzerinden değil alanlardan hesaplanır, ancak gövdeyi ayrıştırmadan olduğu gibi iletin:
+
+```ts
+app.post('/webhooks/iyzico', express.text({ type: '*/*' }), async (req, res) => {
+  const result = await payments.parseNotification({
+    headers: { 'x-iyz-signature-v3': req.get('x-iyz-signature-v3') ?? '' },
+    body: req.body,
+  });
+  if (!result.ok) return res.status(400).end(); // örn. WEBHOOK_SIGNATURE_INVALID
+  const { notification, acknowledgement } = result.value;
+  // notification.orderId, notification.status ('succeeded' | 'failed' | 'pending')
+  res.status(acknowledgement.status).type(acknowledgement.contentType).send(acknowledgement.body);
+});
+```
+
+- Gövdede tutar ve hata kodu yoktur; `amount` ve `failure` boş gelir. Tutarı doğrulamanız gerekiyorsa işlemi kendi kaydınızla karşılaştırın.
+- iyzico, 2xx yanıt alana kadar bildirimi tekrarlar; aynı bildirim birden çok kez gelebilir. `orderId` + `status` ile tekilleştirin.
+- İade gibi ödeme sonucu olmayan olaylar `PROVIDER_UNEXPECTED_RESPONSE` döner.
 
 ## Hata Eşleme
 

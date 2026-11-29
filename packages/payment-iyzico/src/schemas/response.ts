@@ -8,6 +8,12 @@ import { z } from 'zod';
 /** Sayı veya metin olarak gelebilen kimlik/kod alanlarını metne çevirir. */
 const IdSchema = z.union([z.string().min(1), z.number()]).transform(String);
 
+/** Sayı (`10.5`) veya ondalık metin (`"10.50"`) olarak gelebilen tutar. */
+const AmountSchema = z.union([z.number().nonnegative(), z.string().min(1)]);
+
+/** `0`/`1` olarak gelen bayrak alanı. */
+const FlagSchema = z.union([z.literal(0), z.literal(1)]);
+
 /** Tüm yanıtların ortak zarfı. Başarısız yanıtlarda hata alanları dolu gelir. */
 export const IyzicoEnvelopeSchema = z.object({
   status: z.enum(['success', 'failure']),
@@ -80,3 +86,60 @@ export const IyzicoThreeDSCallbackSchema = z.object({
 
 /** 3DS callback verisi. */
 export type IyzicoThreeDSCallback = z.infer<typeof IyzicoThreeDSCallbackSchema>;
+
+/** Taksit sorgusundaki tek taksit fiyatının şeması. */
+export const IyzicoInstallmentPriceSchema = z.object({
+  installmentNumber: z.number().int().min(1),
+  installmentPrice: AmountSchema,
+  totalPrice: AmountSchema,
+});
+
+/** Taksit sorgusundaki kart ve taksit bilgileri şeması. */
+export const IyzicoInstallmentDetailSchema = z.object({
+  binNumber: z.string().optional(),
+  /** `CREDIT_CARD` | `DEBIT_CARD` | `PREPAID_CARD`. */
+  cardType: z.string().optional(),
+  /** `VISA` | `MASTER_CARD` | `AMERICAN_EXPRESS` | `TROY`. */
+  cardAssociation: z.string().optional(),
+  cardFamilyName: z.string().optional(),
+  bankCode: IdSchema.optional(),
+  bankName: z.string().optional(),
+  commercial: FlagSchema.optional(),
+  force3ds: FlagSchema.optional(),
+  installmentPrices: z.array(IyzicoInstallmentPriceSchema).default([]),
+});
+
+/** Taksit sorgusundaki kart ve taksit bilgileri. */
+export type IyzicoInstallmentDetail = z.infer<typeof IyzicoInstallmentDetailSchema>;
+
+/** Başarılı taksit sorgusu (`/payment/iyzipos/installment`) yanıtı şeması. */
+export const IyzicoInstallmentResponseSchema = IyzicoEnvelopeSchema.extend({
+  status: z.literal('success'),
+  installmentDetails: z.array(IyzicoInstallmentDetailSchema).default([]),
+});
+
+/** Başarılı taksit sorgusu yanıtı. */
+export type IyzicoInstallmentResponse = z.infer<typeof IyzicoInstallmentResponseSchema>;
+
+/**
+ * Webhook gövdesi şeması (doğrudan API ve ortak ödeme sayfası biçimleri). İmza
+ * `X-IYZ-SIGNATURE-V3` başlığında gelir; gövdede tutar yoktur.
+ */
+export const IyzicoNotificationSchema = z.object({
+  iyziEventType: z.string().min(1),
+  status: z.string().min(1),
+  paymentConversationId: z.string().min(1),
+  /** Doğrudan API biçiminde imzaya giren ödeme kimliği. */
+  paymentId: IdSchema.optional(),
+  /** Ortak ödeme sayfası biçiminde imzaya giren ödeme kimliği. */
+  iyziPaymentId: IdSchema.optional(),
+  /** Yalnızca ortak ödeme sayfası (Checkout Form, PWI) biçiminde. */
+  token: z.string().min(1).optional(),
+  merchantId: IdSchema.optional(),
+  iyziReferenceCode: z.string().optional(),
+  /** Unix zaman damgası (saniye veya milisaniye). */
+  iyziEventTime: z.number().int().positive().optional(),
+});
+
+/** Webhook gövdesi. */
+export type IyzicoNotification = z.infer<typeof IyzicoNotificationSchema>;

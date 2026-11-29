@@ -113,3 +113,14 @@ export const IyzicoRefundRequestSchema = z.object({
 
 /** `POST /v2/payment/refund` isteği. */
 export type IyzicoRefundRequest = z.infer<typeof IyzicoRefundRequestSchema>;
+
+/** `POST /payment/iyzipos/installment` istek şeması. */
+export const IyzicoInstallmentRequestSchema = z.object({
+  locale: IyzicoLocaleSchema,
+  /** 6 veya 8 haneli BIN. */
+  binNumber: z.string().regex(/^(\d{6}|\d{8})$/),
+  price: DecimalStringSchema,
+});
+
+/** `POST /payment/iyzipos/installment` isteği. */
+export type IyzicoInstallmentRequest = z.infer<typeof IyzicoInstallmentRequestSchema>;

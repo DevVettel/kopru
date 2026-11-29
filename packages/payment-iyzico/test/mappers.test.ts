@@ -229,8 +229,23 @@ describe('response mappers', () => {
   it('builds refund requests and results', () => {
     expect(toIyzicoRefundRequest({ ...paymentResponse, paidPrice: 12 }, config)).toEqual({
       ok: true,
-      value: { locale: 'tr', paymentId: '42', price: '12.00', currency: 'TRY' },
+      value: {
+        request: { locale: 'tr', paymentId: '42', price: '12.00', currency: 'TRY' },
+        partial: false,
+      },
     });
+    expect(toIyzicoRefundRequest(paymentResponse, config, { value: 500, currency: 'TRY' })).toEqual(
+      {
+        ok: true,
+        value: {
+          request: { locale: 'tr', paymentId: '42', price: '5.00', currency: 'TRY' },
+          partial: true,
+        },
+      },
+    );
+    expect(
+      toIyzicoRefundRequest(paymentResponse, config, { value: 1050, currency: 'TRY' }),
+    ).toMatchObject({ ok: true, value: { partial: false } });
     expect(toIyzicoRefundRequest({ ...paymentResponse, currency: 'XXX' }, config).ok).toBe(false);
 
     const base = { status: 'success' as const, paymentId: '42', price: 10.5, currency: 'TRY' };
