@@ -5,7 +5,7 @@
 Köprü'nün sağlayıcı taklit sunucusu. Sağlayıcıların HTTP API'lerini deterministik senaryolarla taklit eder. Böylece gerçek bir sağlayıcı hesabı açmadan bütün akışları (3D Secure dâhil) yerelde ve CI'da test edebilirsiniz. Sağlayıcı paketlerini mock'a yönlendirmek için yalnızca `baseUrl` değerini değiştirmek yeterli.
 
 > [!WARNING]
-> Köprü `0.x` sürümlerinde. API, küçük (minor) sürümler arasında değişebilir. Yerleşik eklentiler: örnek `echo`, `iyzico`, `paytr` ve `yurtici`.
+> Köprü `0.x` sürümlerinde. API, küçük (minor) sürümler arasında değişebilir. Yerleşik eklentiler: örnek `echo`, `iyzico`, `paytr`, `yurtici` ve `aras`.
 
 ## Kurulum
 
@@ -168,6 +168,24 @@ Yurtiçi Kargo `ShippingOrderDispatcherServices` SOAP servisinin taklidi: `POST 
 | Oluşturulmamış anahtar                 | Takip ve iptal `82519` (bulunamadı)                             |
 
 Oluşturulan bir gönderinin ilk iptali `CNL` döner, ikinci iptal `82520` (zaten iptal) döner. Ayrıca eksik/uzun kargo anahtarı (`80859`/`82500`), eksik alıcı adı (`60018`) ve 10 haneli olmayan telefon (`82516`) gibi alan hataları taklit edilir. Hatalı kimlik bilgisi, çözülemeyen XML ve bilinmeyen operasyonlar HTTP 500 ile SOAP Fault döner. Hareket geçmişi yalnızca `addHistoricalData=true` gönderildiğinde döner; hareketler, sağlayıcının sıralama yaptığını sınamak için bilinçli olarak karışık sırayla verilir.
+
+### `aras` (`/aras`)
+
+Aras Kargo `arascargoservice.asmx` SOAP servisinin taklidi: `POST /aras/arascargoservice.asmx` adresinde `SetOrder`, `CancelDispatch`, `GetOrderWithIntegrationCode`, `GetCargoInfo` ve `GetCargoTransaction` operasyonları. Kimlik bilgileri gövdedeki `userName`/`username` ve `password` alanlarıyla, sorgularda ayrıca müşteri koduyla (`customerCode`/`code`) doğrulanır. Sabitler: `ARAS_MOCK_USERNAME`, `ARAS_MOCK_PASSWORD`, `ARAS_MOCK_CUSTOMER_CODE`. Siparişler sunucu ömrü boyunca bellekte, entegrasyon koduyla tutulur.
+
+| Entegrasyon kodu / tetikleyici  | Sonuç                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| Herhangi bir yeni kod           | `SetOrder` başarılı (`0`); aynı kodla tekrar gönderim siparişi günceller       |
+| `KOPRU-DELIVERED`               | Takip: `DURUM_KODU=6`, takip no `3000000000001`, 5 adımlı hareket geçmişi      |
+| `KOPRU-IN-TRANSIT`              | Takip: `DURUM_KODU=2`, son hareket transfer merkezi; iptal `-2` ile reddedilir |
+| `KOPRU-OUT-FOR-DELIVERY`        | Takip: `DURUM_KODU=4`, son hareket dağıtıma çıkış                              |
+| `KOPRU-RETURNED`                | Takip: başarısız teslimat denemesi + göndericiye iade                          |
+| Adreste `KOPRU-INVALID-ADDRESS` | `SetOrder` `938` (geçersiz alıcı adresi)                                       |
+| Hatalı kullanıcı adı / şifre    | `SetOrder` ve `CancelDispatch` `1000`; sorgularda SOAP Fault (HTTP 500)        |
+| `KOPRU-TIMEOUT`                 | Köprü'ye özgü: yanıt 10 sn gecikir (zaman aşımı testleri)                      |
+| Oluşturulmamış kod              | Sorgular boş döner; iptal `-1`                                                 |
+
+Teslim alınmamış siparişte `GetCargoInfo` boş tablo döner, `GetOrderWithIntegrationCode` siparişi döner. Kargo sorguları .NET `DataTable` biçiminde (XML şeması + diffgram; tablolar `IrsData` ve `WEBCARGODATA13`) yanıt verir. İptal edilen sipariş sorgularda bulunamaz, kodu yeniden kullanılabilir. `-1` ve `-2` iptal kodları Köprü'ye özgüdür: Aras'ın iptal hata kodları doğrulanamadı (`ARAS_MOCK_CANCEL_RESULT_CODES`). `935`, `937`, `939`, `940`, `941` alan hataları da taklit edilir.
 
 ## Eklenti Yazmak
 
