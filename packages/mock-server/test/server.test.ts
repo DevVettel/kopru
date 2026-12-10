@@ -111,7 +111,13 @@ describe('globalSetup ile başlatılan sunucu', () => {
     expect(await client.requests()).toHaveLength(2);
 
     const plugins = await client.scenarios();
-    expect(plugins.map((plugin) => plugin.name)).toEqual(['echo', 'iyzico', 'paytr', 'yurtici']);
+    expect(plugins.map((plugin) => plugin.name)).toEqual([
+      'echo',
+      'iyzico',
+      'paytr',
+      'yurtici',
+      'aras',
+    ]);
 
     await client.clearRequests();
     expect(await client.requests()).toEqual([]);
