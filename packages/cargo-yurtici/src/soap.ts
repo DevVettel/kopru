@@ -1,10 +1,6 @@
 import {
-  ProviderError,
   buildSoapEnvelope,
-  err,
-  ok,
-  parseSoapEnvelope,
-  toValidationIssues,
+  callSoapOperation,
   type KopruError,
   type ProviderContext,
   type Result,
@@ -53,83 +49,24 @@ export function buildYurticiEnvelope(
   });
 }
 
-/** Hataya eklenecek, sağlayıcıdan gelen ek bilgiler. */
-interface ErrorExtra {
-  providerCode?: string | undefined;
-  providerMessage?: string | undefined;
-  details?: Readonly<Record<string, unknown>> | undefined;
-}
-
-function providerError(
-  code: 'PROVIDER_UNAVAILABLE' | 'PROVIDER_UNEXPECTED_RESPONSE',
-  message: string,
-  extra: ErrorExtra = {},
-): ProviderError {
-  return new ProviderError({
-    code,
-    message,
-    provider: YURTICI_PROVIDER_ID,
-    ...(extra.providerCode === undefined ? {} : { providerCode: extra.providerCode }),
-    ...(extra.providerMessage === undefined ? {} : { providerMessage: extra.providerMessage }),
-    ...(extra.details === undefined ? {} : { details: { ...extra.details } }),
-  });
-}
-
 /**
- * Yurtiçi web servisine SOAP isteği gönderir ve yanıt gövdesini doğrular (ARCHITECTURE.md §4.3).
- *
- * - Ağ hataları `NetworkError` olarak döner.
- * - SOAP Fault, sağlayıcının hata kodu ve mesajı korunarak `PROVIDER_UNEXPECTED_RESPONSE` olur.
- * - SOAP zarfı olmayan 5xx yanıtlar `PROVIDER_UNAVAILABLE`, diğer çözülemeyen yanıtlar
- *   `PROVIDER_UNEXPECTED_RESPONSE` olur.
- * - İş hataları (`outFlag`, `errCode`) burada değil, operasyonun kendisinde yorumlanır.
+ * Yurtiçi web servisine SOAP isteği gönderir ve yanıt gövdesini doğrular. Taşıma ve
+ * hata eşlemesi core'daki `callSoapOperation` ile yapılır; iş hataları (`outFlag`,
+ * `errCode`) operasyonun kendisinde yorumlanır.
  */
-export async function callYurtici<S extends z.ZodType>(
+export function callYurtici<S extends z.ZodType>(
   config: YurticiConfig,
   ctx: ProviderContext,
   call: YurticiCall<S>,
 ): Promise<Result<z.output<S>, KopruError>> {
-  const response = await ctx.http.request({
-    method: 'POST',
+  return callSoapOperation(ctx, {
+    provider: YURTICI_PROVIDER_ID,
+    providerName: 'Yurtiçi',
     url: config.endpoint,
-    headers: {
-      'Content-Type': 'text/xml; charset=utf-8',
-      Accept: 'text/xml',
-      SOAPAction: '""',
-    },
-    body: buildYurticiEnvelope(config, call.operation, call.fields),
+    operation: call.operation,
+    envelope: buildYurticiEnvelope(config, call.operation, call.fields),
+    soapAction: '""',
+    responseSchema: call.responseSchema,
     idempotent: call.idempotent ?? false,
-    ...(ctx.signal === undefined ? {} : { signal: ctx.signal }),
   });
-  if (!response.ok) return response;
-
-  const { status, body } = response.value;
-  const envelope = parseSoapEnvelope(body);
-  if (!envelope.ok) {
-    const fault = envelope.error.details?.fault;
-    if (fault === undefined && status >= 500) {
-      return err(
-        providerError('PROVIDER_UNAVAILABLE', `Yurtiçi responded with HTTP ${String(status)}`),
-      );
-    }
-    return err(
-      providerError(
-        'PROVIDER_UNEXPECTED_RESPONSE',
-        `Yurtiçi ${call.operation} failed: ${envelope.error.message}`,
-        envelope.error,
-      ),
-    );
-  }
-
-  const parsed = call.responseSchema.safeParse(envelope.value.body[`${call.operation}Response`]);
-  if (!parsed.success) {
-    return err(
-      providerError(
-        'PROVIDER_UNEXPECTED_RESPONSE',
-        `Yurtiçi ${call.operation} response did not match the expected schema`,
-        { details: { issues: toValidationIssues(parsed.error) } },
-      ),
-    );
-  }
-  return ok(parsed.data);
 }
