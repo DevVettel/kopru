@@ -63,13 +63,14 @@ Köprü'de öncelik geliştirici deneyimidir (DX).
 
 ## Paketler
 
-| Paket                                          | Durum              | Açıklama                                                                     |
-| ---------------------------------------------- | ------------------ | ---------------------------------------------------------------------------- |
-| [`@kopru/core`](./packages/core)               | `0.1.0` yayımlandı | Ortak sözleşmeler, Zod şemaları, hata sınıfları, HTTP istemcisi, yardımcılar |
-| [`@kopru/mock-server`](./packages/mock-server) | `0.1.0` yayımlandı | iyzico ve Yurtiçi senaryolarıyla çalışan sağlayıcı taklit sunucusu ve CLI    |
-| [`@kopru/iyzico`](./packages/payment-iyzico)   | `0.1.0` yayımlandı | iyzico ödeme sağlayıcısı                                                     |
-| [`@kopru/yurtici`](./packages/cargo-yurtici)   | `0.1.0` yayımlandı | Yurtiçi Kargo sağlayıcısı                                                    |
-| `@kopru/server`                                | Planlandı (Faz 2)  | Standart JSON/REST ara katmanı                                               |
+| Paket                                          | Durum                  | Açıklama                                                                         |
+| ---------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| [`@kopru/core`](./packages/core)               | `0.1.0` yayımlandı     | Ortak sözleşmeler, Zod şemaları, hata sınıfları, HTTP istemcisi, yardımcılar     |
+| [`@kopru/mock-server`](./packages/mock-server) | `0.1.0` yayımlandı     | iyzico, PayTR ve Yurtiçi senaryolarıyla çalışan sağlayıcı taklit sunucusu ve CLI |
+| [`@kopru/iyzico`](./packages/payment-iyzico)   | `0.1.0` yayımlandı     | iyzico ödeme sağlayıcısı                                                         |
+| [`@kopru/yurtici`](./packages/cargo-yurtici)   | `0.1.0` yayımlandı     | Yurtiçi Kargo sağlayıcısı                                                        |
+| [`@kopru/paytr`](./packages/payment-paytr)     | Geliştiriliyor (Faz 2) | PayTR ödeme sağlayıcısı (Direkt API)                                             |
+| `@kopru/server`                                | Planlandı (Faz 2)      | Standart JSON/REST ara katmanı                                                   |
 
 ## Kullanım
 

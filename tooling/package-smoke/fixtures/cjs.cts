@@ -5,6 +5,7 @@
 import type * as CoreModule from '@kopru/core';
 import type * as IyzicoModule from '@kopru/iyzico';
 import type * as MockServerModule from '@kopru/mock-server';
+import type * as PaytrModule from '@kopru/paytr';
 import type * as YurticiModule from '@kopru/yurtici';
 
 // Tip silme `import x = require()` sözdizimini desteklemez; `require` sonucu modül tipine bağlanır.
@@ -13,10 +14,17 @@ const assert: typeof import('node:assert/strict') = require('node:assert/strict'
 const core = require('@kopru/core') as typeof CoreModule;
 const { iyzico } = require('@kopru/iyzico') as typeof IyzicoModule;
 const mock = require('@kopru/mock-server') as typeof MockServerModule;
+const { paytr } = require('@kopru/paytr') as typeof PaytrModule;
 const { yurtici } = require('@kopru/yurtici') as typeof YurticiModule;
 
 // CJS girişlerinin gerçekten `.cjs` dosyaları olduğu denetlenir.
-for (const name of ['@kopru/core', '@kopru/iyzico', '@kopru/yurtici', '@kopru/mock-server']) {
+for (const name of [
+  '@kopru/core',
+  '@kopru/iyzico',
+  '@kopru/paytr',
+  '@kopru/yurtici',
+  '@kopru/mock-server',
+]) {
   assert.match(require.resolve(name), /\/dist\/index\.cjs$/);
 }
 
@@ -55,6 +63,25 @@ async function main(): Promise<void> {
     assert.ok(!declined.ok, 'card with insufficient funds should fail');
     assert.ok(declined.error instanceof core.KopruError);
     assert.equal(declined.error.code, 'PAYMENT_INSUFFICIENT_FUNDS');
+
+    const paytrPayments = core.createPaymentClient({
+      provider: paytr({
+        merchantId: mock.PAYTR_MOCK_MERCHANT_ID,
+        merchantKey: mock.PAYTR_MOCK_MERCHANT_KEY,
+        merchantSalt: mock.PAYTR_MOCK_MERCHANT_SALT,
+        baseUrl: `${server.url}/paytr`,
+      }),
+    });
+    const notified = await paytrPayments.parseNotification(
+      mock.createPaytrMockNotification({
+        merchantOid: 'SMOKECJS1',
+        totalAmount: 1_000,
+        merchantKey: mock.PAYTR_MOCK_MERCHANT_KEY,
+        merchantSalt: mock.PAYTR_MOCK_MERCHANT_SALT,
+      }),
+    );
+    assert.ok(notified.ok, 'PayTR notification should verify');
+    assert.equal(notified.value.acknowledgement.body, 'OK');
 
     const tracked = await cargo.trackShipment({ referenceId: mock.YURTICI_MOCK_IN_TRANSIT_KEY });
     assert.ok(tracked.ok, 'tracking should succeed');
