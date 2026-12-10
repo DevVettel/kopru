@@ -16,11 +16,16 @@ import {
   IYZICO_MOCK_API_KEY,
   IYZICO_MOCK_SECRET_KEY,
   IYZICO_MOCK_SUCCESS_CARD,
+  PAYTR_MOCK_MERCHANT_ID,
+  PAYTR_MOCK_MERCHANT_KEY,
+  PAYTR_MOCK_MERCHANT_SALT,
+  PAYTR_MOCK_SUCCESS_CARD,
   YURTICI_MOCK_DELIVERED_KEY,
   YURTICI_MOCK_PASSWORD,
   YURTICI_MOCK_USERNAME,
   startMockServer,
 } from '@kopru/mock-server';
+import { paytr } from '@kopru/paytr';
 import { yurtici } from '@kopru/yurtici';
 
 // ESM-only alt giriş: Vitest kurulu olmadığı için yüklenmez, yalnızca çözümlenebildiği denetlenir.
@@ -76,6 +81,24 @@ try {
   assert.ok(!declined.ok, 'declined card should fail');
   assert.ok(declined.error instanceof KopruError && isKopruError(declined.error));
   assert.equal(declined.error.code, 'PAYMENT_CARD_DECLINED');
+
+  const paytrPayments = createPaymentClient({
+    provider: paytr({
+      merchantId: PAYTR_MOCK_MERCHANT_ID,
+      merchantKey: PAYTR_MOCK_MERCHANT_KEY,
+      merchantSalt: PAYTR_MOCK_MERCHANT_SALT,
+      baseUrl: `${server.url}/paytr`,
+    }),
+  });
+  const installments = await paytrPayments.queryInstallments({
+    bin: PAYTR_MOCK_SUCCESS_CARD.slice(0, 8),
+    amount: { value: 10_000, currency: 'TRY' },
+  });
+  assert.ok(installments.ok, 'PayTR installment query should succeed');
+  assert.equal(installments.value.cardFamily, 'world');
+  const unsupported = await paytrPayments.charge(request);
+  assert.ok(!unsupported.ok);
+  assert.equal(unsupported.error.code, 'PROVIDER_CAPABILITY_NOT_SUPPORTED');
 
   const tracked = await cargo.trackShipment({ referenceId: YURTICI_MOCK_DELIVERED_KEY });
   assert.ok(tracked.ok, 'tracking should succeed');

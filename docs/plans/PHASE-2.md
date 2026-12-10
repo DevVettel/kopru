@@ -99,7 +99,7 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 
 ---
 
-## M9: `@kopru/paytr` ⬜
+## M9: `@kopru/paytr` ✅
 
 **Amaç:** İkinci ödeme sağlayıcısı ile core sözleşmesinin farklı bir akışı (asenkron bildirim) taşıyabildiğini kanıtlamak.
 
@@ -115,6 +115,14 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 | M9.7 | Contract + entegrasyon testleri, Türkçe README, `LICENSE`, smoke test'e eklenmesi                                                                         |                                                                      |
 
 **Bitti sayılır:** Contract testleri ve tüm mock senaryoları geçer; paket smoke testinde ESM/CJS olarak kurulur.
+
+**Durum (2026-12-10):** M9.0–M9.7 tamamlandı. Notlar:
+
+- **M9.0:** dev.paytr.com'dan Direkt API, bildirim, iade, BIN, taksit oranları ve durum sorgu doğrulanıp [payment-paytr/NOTES.md](../../packages/payment-paytr/NOTES.md)'ye yazıldı. **Direkt API** seçildi: iFrame API kart verisi almadığı için core sözleşmesine uymaz. Doğrulanamayanlar (taksit oranı tablosunun iç yapısı ve toplam formülü, Direkt API bildiriminde `total_amount` birimi, durum sorgunun zamanlaması) NOTES.md §5'te işaretlidir.
+- **M9.5:** `charge` (non-3DS) desteklenmez: Non-3D yetkisi mağazaya özeldir, senkron yanıt hata kodu taşımaz ve `wait_callback` ara durumu `ChargeResult`'a sığmaz. `initThreeDS` tarayıcının PayTR'ye POST edeceği formu `redirect` eylemi olarak döner (tek çekimde ağ isteği yok; taksitte `card_type` için BIN sorgusu). `completeThreeDS` callback'teki `merchant_oid` ile sunucudan sunucuya durum sorgu yapar. `transactionId` = `merchant_oid`; bu yüzden `orderId` yalnızca harf/rakam olmalıdır. İade önce durum sorguyla kalan tutarı hesaplar.
+- **Sözleşme:** Core değişmedi; ADR-0010 sözleşmesi PayTR'nin asenkron akışını (bildirim + `OK` yanıtı) olduğu gibi taşıdı.
+- **M9.6:** Mock eklentisi `paytrPlugin` / `createPaytrMockPlugin({ notificationUrl })`: tarayıcı formu ve 3DS simülasyonu, imzalı bildirim gönderimi, durum sorgu, kısmi iade (`009`), BIN (bilinen/bilinmeyen/zaman aşımı) ve taksit oranları; tüm token'lar sağlayıcı paketinden bağımsız doğrulanır.
+- **M9.7:** PayTR: 78 test (%99 satır kapsamı), mock server: 115 test. Paket smoke testine ESM/CJS olarak eklendi. Paket npm'de henüz yok; ilk yayın M12.5'te yerelden 2FA ile yapılacak.
 
 ---
 
