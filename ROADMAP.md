@@ -101,7 +101,7 @@ Köprü'nün geliştirme fazları ve her fazın tamamlanma kriterleri. Fazlar s�
 
 - [ ] `@kopru/server`: JSON/REST ara katmanı, OpenAPI dokümanı, Idempotency-Key desteği, Docker imajı
 - [x] İkinci ödeme sağlayıcısı: `@kopru/paytr` (yayın M12'de)
-- [ ] İkinci kargo sağlayıcısı: `@kopru/aras`
+- [x] İkinci kargo sağlayıcısı: `@kopru/aras` (yayın M12'de)
 - [ ] Taksit sorgulama (BIN bazlı) ve kısmi iade
 - [ ] Webhook / callback doğrulama yardımcıları
 

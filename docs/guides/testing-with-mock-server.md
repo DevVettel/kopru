@@ -41,12 +41,13 @@ const cargo = createCargoClient({
 await server.stop();
 ```
 
-| Sağlayıcı | Kimlik bilgisi sabitleri                         | Değerleri                                                     |
-| --------- | ------------------------------------------------ | ------------------------------------------------------------- |
-| iyzico    | `IYZICO_MOCK_API_KEY`, `IYZICO_MOCK_SECRET_KEY`  | `sandbox-kopru-mock-api-key`, `sandbox-kopru-mock-secret-key` |
-| Yurtiçi   | `YURTICI_MOCK_USERNAME`, `YURTICI_MOCK_PASSWORD` | `KOPRU_MOCK`, `kopru-mock-password`                           |
+| Sağlayıcı | Kimlik bilgisi sabitleri                                              | Değerleri                                                     |
+| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
+| iyzico    | `IYZICO_MOCK_API_KEY`, `IYZICO_MOCK_SECRET_KEY`                       | `sandbox-kopru-mock-api-key`, `sandbox-kopru-mock-secret-key` |
+| Yurtiçi   | `YURTICI_MOCK_USERNAME`, `YURTICI_MOCK_PASSWORD`                      | `KOPRU_MOCK`, `kopru-mock-password`                           |
+| Aras      | `ARAS_MOCK_USERNAME`, `ARAS_MOCK_PASSWORD`, `ARAS_MOCK_CUSTOMER_CODE` | `KOPRU_MOCK`, `kopru-mock-password`, `1000001`                |
 
-Ayrı bir süreçte çalıştırmak isterseniz CLI'ı kullanın: `kopru-mock --port 4010`. Bu durumda kök adresler `http://127.0.0.1:4010/iyzico` ve `http://127.0.0.1:4010/yurtici` olur.
+Ayrı bir süreçte çalıştırmak isterseniz CLI'ı kullanın: `kopru-mock --port 4010`. Bu durumda kök adresler `http://127.0.0.1:4010/iyzico`, `http://127.0.0.1:4010/yurtici` ve `http://127.0.0.1:4010/aras` olur.
 
 ### Vitest `globalSetup`
 
@@ -153,6 +154,30 @@ Yurtiçi gönderileri `referenceId` (kargo anahtarı, en fazla 20 karakter) ile 
 | `KOPRU-TIMEOUT` (`YURTICI_MOCK_TIMEOUT_KEY`)                       | Yanıt 10 sn gecikir; `timeoutMs` daha kısaysa `NETWORK_TIMEOUT`                      |
 
 Yurtiçi'nin gerçek servisi herkese açık belgelenmediği için bu senaryolar açık kaynak entegrasyonlardan derlenmiştir ([NOTES.md](../../packages/cargo-yurtici/NOTES.md)). Canlıya geçmeden önce kendi hesabınızla doğrulayın.
+
+## Aras test gönderileri
+
+Aras gönderileri `referenceId` (entegrasyon kodu) ile bulunur. Aşağıdaki kodlar hazır gelir; hareket tarihleri ve takip numaraları sabittir.
+
+| `referenceId`                                                | Takip no        | `trackShipment` durumu | Hareketler (eskiden yeniye)                                                  |
+| ------------------------------------------------------------ | --------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| `KOPRU-DELIVERED` (`ARAS_MOCK_DELIVERED_CODE`)               | `3000000000001` | `delivered`            | `picked_up` → `in_transit` → `in_transit` → `out_for_delivery` → `delivered` |
+| `KOPRU-IN-TRANSIT` (`ARAS_MOCK_IN_TRANSIT_CODE`)             | `3000000000002` | `in_transit`           | `picked_up` → `in_transit`                                                   |
+| `KOPRU-OUT-FOR-DELIVERY` (`ARAS_MOCK_OUT_FOR_DELIVERY_CODE`) | `3000000000003` | `out_for_delivery`     | `picked_up` → `in_transit` → `in_transit` → `out_for_delivery`               |
+| `KOPRU-RETURNED` (`ARAS_MOCK_RETURNED_CODE`)                 | `3000000000004` | `returned`             | … → `out_for_delivery` → `delivery_failed` → `returned`                      |
+| `createShipment` ile oluşturulan kod                         | yok             | `created`              | yok                                                                          |
+
+| Tetikleyici                                                | Sonuç                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `createShipment`, yeni kod (aynı kodla tekrar: güncelleme) | Başarılı, durum `created`                                                                              |
+| `createShipment`, açık adreste `KOPRU-INVALID-ADDRESS`     | `CARGO_ADDRESS_INVALID` (`938`)                                                                        |
+| `cancelShipment`, oluşturulmuş kod                         | Başarılı, durum `cancelled`; sonraki takip `CARGO_SHIPMENT_NOT_FOUND`                                  |
+| `cancelShipment`, teslim alınmış gönderi / bilinmeyen kod  | `PROVIDER_UNEXPECTED_RESPONSE` (Köprü'ye özgü `-2` / `-1`)                                             |
+| `trackShipment`, bilinmeyen kod                            | `CARGO_SHIPMENT_NOT_FOUND`                                                                             |
+| Yanlış `username` / `password`                             | Oluşturma ve iptalde `PROVIDER_AUTHENTICATION_FAILED` (`1000`); takipte `PROVIDER_UNEXPECTED_RESPONSE` |
+| `KOPRU-TIMEOUT` (`ARAS_MOCK_TIMEOUT_CODE`)                 | Yanıt 10 sn gecikir; `timeoutMs` daha kısaysa `NETWORK_TIMEOUT`                                        |
+
+Aras'ın entegrasyon kılavuzu herkese açık olmadığı için sorgu sütunları, durum kodları ve iptal hata kodları varsayımdır ([NOTES.md](../../packages/cargo-aras/NOTES.md)). Canlıya geçmeden önce kendi hesabınızla doğrulayın.
 
 ## Giden istekleri doğrulamak
 

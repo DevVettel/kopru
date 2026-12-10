@@ -22,6 +22,7 @@ const PACKAGES = [
   { name: '@kopru/iyzico', dir: 'packages/payment-iyzico' },
   { name: '@kopru/paytr', dir: 'packages/payment-paytr' },
   { name: '@kopru/yurtici', dir: 'packages/cargo-yurtici' },
+  { name: '@kopru/aras', dir: 'packages/cargo-aras' },
   { name: '@kopru/mock-server', dir: 'packages/mock-server' },
 ] as const;
 

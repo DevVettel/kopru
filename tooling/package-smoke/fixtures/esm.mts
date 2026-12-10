@@ -11,8 +11,13 @@ import {
   MoneySchema,
   type ChargeRequestInput,
 } from '@kopru/core';
+import { aras } from '@kopru/aras';
 import { iyzico } from '@kopru/iyzico';
 import {
+  ARAS_MOCK_CUSTOMER_CODE,
+  ARAS_MOCK_PASSWORD,
+  ARAS_MOCK_RETURNED_CODE,
+  ARAS_MOCK_USERNAME,
   IYZICO_MOCK_API_KEY,
   IYZICO_MOCK_SECRET_KEY,
   IYZICO_MOCK_SUCCESS_CARD,
@@ -103,6 +108,18 @@ try {
   const tracked = await cargo.trackShipment({ referenceId: YURTICI_MOCK_DELIVERED_KEY });
   assert.ok(tracked.ok, 'tracking should succeed');
   assert.equal(tracked.value.status, 'delivered');
+
+  const arasCargo = createCargoClient({
+    provider: aras({
+      username: ARAS_MOCK_USERNAME,
+      password: ARAS_MOCK_PASSWORD,
+      customerCode: ARAS_MOCK_CUSTOMER_CODE,
+      baseUrl: `${server.url}/aras`,
+    }),
+  });
+  const returned = await arasCargo.trackShipment({ referenceId: ARAS_MOCK_RETURNED_CODE });
+  assert.ok(returned.ok, 'Aras tracking should succeed');
+  assert.equal(returned.value.status, 'returned');
 } finally {
   await server.stop();
 }

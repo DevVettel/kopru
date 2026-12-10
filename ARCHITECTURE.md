@@ -26,6 +26,7 @@ kopru/
 │   ├── payment-iyzico/        # @kopru/iyzico — iyzico ödeme sağlayıcısı
 │   ├── payment-paytr/         # @kopru/paytr — PayTR ödeme sağlayıcısı (Direkt API)
 │   ├── cargo-yurtici/         # @kopru/yurtici — Yurtiçi Kargo sağlayıcısı
+│   ├── cargo-aras/            # @kopru/aras — Aras Kargo sağlayıcısı
 │   ├── server/                # @kopru/server — standart JSON/REST ara katmanı
 │   └── mock-server/           # @kopru/mock-server — sağlayıcı taklit sunucusu
 ├── tooling/
