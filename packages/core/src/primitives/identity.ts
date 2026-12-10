@@ -44,7 +44,7 @@ export function isValidVKN(value: string): boolean {
 export const TCKNSchema = z
   .string()
   .trim()
-  .refine(isValidTCKN, { message: 'Invalid Turkish identity number (TCKN)' });
+  .refine(isValidTCKN, { error: 'Invalid Turkish identity number (TCKN)' });
 
 /** T.C. Kimlik Numarası. */
 export type TCKN = z.infer<typeof TCKNSchema>;
@@ -53,7 +53,7 @@ export type TCKN = z.infer<typeof TCKNSchema>;
 export const VKNSchema = z
   .string()
   .trim()
-  .refine(isValidVKN, { message: 'Invalid Turkish tax number (VKN)' });
+  .refine(isValidVKN, { error: 'Invalid Turkish tax number (VKN)' });
 
 /** Vergi Kimlik Numarası. */
 export type VKN = z.infer<typeof VKNSchema>;

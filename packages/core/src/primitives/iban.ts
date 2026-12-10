@@ -39,7 +39,7 @@ export function isValidTRIBAN(input: string): boolean {
 export const IBANSchema = z
   .string()
   .transform(normalizeIBAN)
-  .refine(isValidTRIBAN, { message: 'Invalid Turkish IBAN' });
+  .refine(isValidTRIBAN, { error: 'Invalid Turkish IBAN' });
 
 /** Normalize edilmiş Türkiye IBAN'ı. */
 export type IBAN = z.infer<typeof IBANSchema>;
