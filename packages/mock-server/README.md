@@ -5,7 +5,7 @@
 Köprü'nün sağlayıcı taklit sunucusu. Sağlayıcıların HTTP API'lerini deterministik senaryolarla taklit eder. Böylece gerçek bir sağlayıcı hesabı açmadan bütün akışları (3D Secure dâhil) yerelde ve CI'da test edebilirsiniz. Sağlayıcı paketlerini mock'a yönlendirmek için yalnızca `baseUrl` değerini değiştirmek yeterli.
 
 > [!WARNING]
-> Köprü `0.x` sürümlerinde. API, küçük (minor) sürümler arasında değişebilir. Yerleşik eklentiler: örnek `echo`, `iyzico` ve `yurtici`.
+> Köprü `0.x` sürümlerinde. API, küçük (minor) sürümler arasında değişebilir. Yerleşik eklentiler: örnek `echo`, `iyzico`, `paytr` ve `yurtici`.
 
 ## Kurulum
 
@@ -128,6 +128,28 @@ Hata kartları non-3DS tahsilatta hemen, 3DS akışında ise `/payment/3dsecure/
 | `460345` | Denizbank, Visa banka kartı, Bankamatik  | 1                 |
 
 **Webhook:** iyzico webhook adresi istek başına değil panelden tanımlandığı için mock bildirimi kendisi göndermez. `createIyzicoMockNotification({ paymentId, paymentConversationId, secretKey })`, dokümandaki formülle (`X-IYZ-SIGNATURE-V3`) imzalanmış `{ headers, body }` üretir; bunu kendi bildirim ucunuza gönderebilir veya doğrudan `parseNotification`'a verebilirsiniz.
+
+### `paytr` (`/paytr`)
+
+PayTR Direkt API'sinin taklidi: tarayıcıdan gelen ödeme formu (`/odeme`), banka 3DS simülasyonu (`/mock-bank/3ds`, `PAYTR_MOCK_THREEDS_PATH`), durum sorgu (`/odeme/durum-sorgu`), tam/kısmi iade (`/odeme/iade`), BIN sorgu (`/odeme/api/bin-detail`) ve taksit oranları (`/odeme/taksit-oranlari`). Her istekte `paytr_token` doğrulanır; mağaza bilgileri `PAYTR_MOCK_MERCHANT_ID`, `PAYTR_MOCK_MERCHANT_KEY` ve `PAYTR_MOCK_MERCHANT_SALT` sabitleriyle dışa aktarılır. Ödemeler sunucu ömrü boyunca bellekte, sipariş numarasıyla (`merchant_oid`) tutulur.
+
+**3DS akışı:** `/odeme` formu doğrular ve `/mock-bank/3ds` adresine otomatik POST eden bir sayfa döner. Bu adım ödemeyi sonuçlandırır: başarıda tarayıcı `merchant_ok_url`'e (302) yönlendirilir, hatada `fail_message` alanıyla `merchant_fail_url`'e POST edilir. Non-3D istekler (`non_3d=1`) reddedilir.
+
+| Kart / BIN                    | Sonuç                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `4355084355084358` (`435508`) | Başarılı. World, Visa kredi, bireysel (PayTR test kartı)                |
+| `5406675406675403` (`540667`) | Başarılı. Bonus, Mastercard kredi, ticari (PayTR test kartı)            |
+| `9792030394440796` (`979203`) | Tek çekimde başarılı; Troy banka kartı, taksitte `failed_reason_code=8` |
+| `4111110000000013`            | `failed_reason_code=0` (yetersiz bakiye)                                |
+| `4111110000000021`            | `failed_reason_code=2` (3DS kimlik doğrulama başarısız)                 |
+| `4111110000000039`            | `failed_reason_code=11` (güvenlik uyarısı)                              |
+| BIN `40000000`                | Köprü'ye özgü: BIN sorgusu 10 sn gecikir (zaman aşımı testleri)         |
+
+**Bildirim:** PayTR'de Bildirim URL'i panelden tanımlandığı için varsayılan `paytrPlugin` bildirim göndermez. `createPaytrMockPlugin({ notificationUrl })` ile oluşturulan eklenti, ödeme sonuçlandığında imzalı bildirimi bu adrese POST eder (tek deneme). `createPaytrMockNotification({ merchantOid, totalAmount, merchantKey, merchantSalt })` aynı biçimde imzalanmış `{ headers, body }` üretir. Taksitli ödemede `total_amount` vade farkı dahildir.
+
+**Durum sorgu ve iade:** Durum sorgu tutarları PayTR gibi virgüllü döner (`"10,50"`) ve önceki iadeleri `returns` dizisinde listeler; başarılı ödeme yoksa `004`. İade toplamı sipariş tutarını aşarsa `009`, ödeme yoksa `005`, hatalı token `004` döner.
+
+**Taksit oranları:** World, Bonus, Axess ve Maximum programları için `taksit_N = (N − 1) × %1,25` (N = 2…12); `max_inst_non_bus = "9"`. Tanınmayan BIN `status: "failed"` döner. Hatalı token BIN ve oran servislerinde `status: "error"`.
 
 ### `yurtici` (`/yurtici`)
 
