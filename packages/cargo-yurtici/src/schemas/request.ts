@@ -15,7 +15,7 @@ export const ShippingOrderSchema = z.object({
   cityName: z.string().min(1).max(40),
   townName: z.string().min(1).max(40),
   /** Başında 0 olmadan 10 hane (örn. `5320000000`). */
-  receiverPhone1: z.string().regex(/^\d{10}$/, { message: 'Must be a 10-digit Turkish number' }),
+  receiverPhone1: z.string().regex(/^\d{10}$/, { error: 'Must be a 10-digit Turkish number' }),
   emailAddress: z.string().max(200).optional(),
   desi: z.number().positive().optional(),
   kg: z.number().positive().optional(),

@@ -24,7 +24,7 @@ export function passesLuhn(digits: string): boolean {
 
 /** Sıfırdan büyük para tutarı (tahsilat ve iade tutarları için). */
 export const PositiveMoneySchema = MoneySchema.refine((money) => money.value > 0, {
-  message: 'Amount must be greater than zero',
+  error: 'Amount must be greater than zero',
   path: ['value'],
 });
 
@@ -40,14 +40,12 @@ export const CardSchema = z.object({
     .string()
     .transform((value) => value.replace(/[\s-]/g, ''))
     .refine((value) => /^\d{12,19}$/.test(value) && passesLuhn(value), {
-      message: 'Invalid card number',
+      error: 'Invalid card number',
     }),
   /** Son kullanma tarihi, `MM/YY` formatında. */
-  expiry: z
-    .string()
-    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, { message: 'Expiry must be in MM/YY format' }),
+  expiry: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/, { error: 'Expiry must be in MM/YY format' }),
   /** Güvenlik kodu (3–4 hane). */
-  cvc: z.string().regex(/^\d{3,4}$/, { message: 'Invalid CVC' }),
+  cvc: z.string().regex(/^\d{3,4}$/, { error: 'Invalid CVC' }),
 });
 
 /** Kart bilgisi. */

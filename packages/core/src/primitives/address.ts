@@ -121,7 +121,7 @@ export const AddressSchema = z.object({
   postalCode: z
     .string()
     .trim()
-    .regex(/^\d{5}$/, { message: 'Postal code must be 5 digits' })
+    .regex(/^\d{5}$/, { error: 'Postal code must be 5 digits' })
     .optional(),
 });
 

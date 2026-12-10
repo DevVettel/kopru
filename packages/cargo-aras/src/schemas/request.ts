@@ -23,7 +23,7 @@ export const ArasOrderSchema = z.object({
   ReceiverName: Required,
   ReceiverAddress: Required,
   /** Başında 0 olmadan 10 hane (örn. `5320000000`). */
-  ReceiverPhone1: z.string().regex(/^\d{10}$/, { message: 'Must be a 10-digit Turkish number' }),
+  ReceiverPhone1: z.string().regex(/^\d{10}$/, { error: 'Must be a 10-digit Turkish number' }),
   ReceiverCityName: Required,
   ReceiverTownName: Required,
   VolumetricWeight: Decimal.optional(),

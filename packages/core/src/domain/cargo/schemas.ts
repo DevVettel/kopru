@@ -67,7 +67,7 @@ export const ShipmentLookupSchema = z
     trackingNumber: z.string().trim().min(1).optional(),
   })
   .refine((lookup) => lookup.referenceId !== undefined || lookup.trackingNumber !== undefined, {
-    message: 'Either referenceId or trackingNumber is required',
+    error: 'Either referenceId or trackingNumber is required',
   });
 
 /** Gönderi arama anahtarları. */

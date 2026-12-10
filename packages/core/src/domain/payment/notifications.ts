@@ -66,7 +66,7 @@ export const PaymentNotificationSchema = z
   .refine(
     (notification) => notification.failure === undefined || notification.status === 'failed',
     {
-      message: 'failure is only allowed when status is "failed"',
+      error: 'failure is only allowed when status is "failed"',
       path: ['failure'],
     },
   );
