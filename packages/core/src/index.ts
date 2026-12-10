@@ -231,6 +231,8 @@ export {
   type RedactOptions,
 } from './http/redact.js';
 
+export { callSoapOperation, type SoapOperationCall } from './http/soap-call.js';
+
 export {
   base64Decode,
   base64Encode,
