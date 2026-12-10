@@ -126,7 +126,7 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 
 ---
 
-## M10: `@kopru/aras` ⬜
+## M10: `@kopru/aras` ✅
 
 **Amaç:** İkinci kargo sağlayıcısı.
 
@@ -140,6 +140,14 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 | M10.5 | Contract + entegrasyon testleri, Türkçe README, `LICENSE`, smoke test                                                           |                                                           |
 
 **Bitti sayılır:** Contract testleri ve tüm mock senaryoları geçer. Yurtiçi'deki gibi doğrulanamayan varsayımlar NOTES.md'de işaretlenir.
+
+**Durum (2026-12-10):** M10.0–M10.5 tamamlandı. Notlar:
+
+- **M10.0:** Aras'ın sipariş servisinin (`arascargoservice.asmx`) operasyon sayfaları ve WSDL'i Aras sunucusundan okundu; operasyon adları, parametreler, `SOAPAction` ve `Order`/`OrderResultInfo`/`DispatchResultInfo` tipleri doğrulandı. Entegrasyon kılavuzu herkese açık olmadığından `SetOrder` hata kodları açık kaynak entegrasyonlardan alındı; kargo sorgularının sütun adları, `DURUM_KODU` tablosu ve iptal hata kodları doğrulanamadı. Ayrıntılar [cargo-aras/NOTES.md](../../packages/cargo-aras/NOTES.md)'de.
+- **M10.1–M10.3:** Protokol SOAP 1.1 olduğu için ADR-0004/0005 yaklaşımı aynen uygulandı. Oluşturma `SetOrder`, iptal `CancelDispatch`. Takip, entegrasyon koduyla çalışan `GetCargoInfo` + `GetCargoTransaction` ile yapılır (tipsiz .NET `DataTable` yanıtları ada bakılmadan ayrıştırılır); kargo kaydı yoksa `GetOrderWithIntegrationCode` ile `created` / `CARGO_SHIPMENT_NOT_FOUND` ayrımı yapılır. WCF sorgu servisi (`GetQueryJSON`) yalnızca takip numarasıyla sorguladığı ve şifreyi XML metni içinde taşıdığı için kullanılmadı. Hareketlerde kod olmadığından durum açıklamadan çıkarılır. Kapıda ödeme doğrulanamadığı için desteklenmez.
+- **Core:** Yurtiçi ve Aras'taki ortak SOAP taşıması `callSoapOperation` olarak core'a taşındı; Yurtiçi davranışı değişmedi.
+- **M10.4:** Mock eklentisi `arasPlugin`: sipariş oluşturma/güncelleme, alan hataları (`935`–`941`), `1000`, iptal, `DataTable` biçiminde kargo bilgisi ve hareketler, teslim edildi/yolda/dağıtımda/iade senaryoları, zaman aşımı. Doğrulanamayan iptal hata kodları için Köprü'ye özgü `-1`/`-2` kullanılır.
+- **M10.5:** Aras: 81 test (%97 satır kapsamı), mock server Aras eklentisi: 14 test. Paket smoke testine ESM/CJS olarak eklendi.
 
 ---
 

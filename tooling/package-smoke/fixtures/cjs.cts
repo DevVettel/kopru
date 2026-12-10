@@ -2,6 +2,7 @@
  * Yayımlanan paketleri CommonJS tüketicisi gibi kullanır: tipler `.d.cts`, kod `.cjs` girişinden
  * gelir. Tüketici projede `tsc` ile denetlenir ve Node.js tip silme ile çalıştırılır.
  */
+import type * as ArasModule from '@kopru/aras';
 import type * as CoreModule from '@kopru/core';
 import type * as IyzicoModule from '@kopru/iyzico';
 import type * as MockServerModule from '@kopru/mock-server';
@@ -11,6 +12,7 @@ import type * as YurticiModule from '@kopru/yurtici';
 // Tip silme `import x = require()` sözdizimini desteklemez; `require` sonucu modül tipine bağlanır.
 // `assert` tipi açıkça yazılır: TypeScript, assertion fonksiyonlarında açık tip bildirimi ister.
 const assert: typeof import('node:assert/strict') = require('node:assert/strict');
+const { aras } = require('@kopru/aras') as typeof ArasModule;
 const core = require('@kopru/core') as typeof CoreModule;
 const { iyzico } = require('@kopru/iyzico') as typeof IyzicoModule;
 const mock = require('@kopru/mock-server') as typeof MockServerModule;
@@ -23,6 +25,7 @@ for (const name of [
   '@kopru/iyzico',
   '@kopru/paytr',
   '@kopru/yurtici',
+  '@kopru/aras',
   '@kopru/mock-server',
 ]) {
   assert.match(require.resolve(name), /\/dist\/index\.cjs$/);
@@ -86,6 +89,25 @@ async function main(): Promise<void> {
     const tracked = await cargo.trackShipment({ referenceId: mock.YURTICI_MOCK_IN_TRANSIT_KEY });
     assert.ok(tracked.ok, 'tracking should succeed');
     assert.equal(tracked.value.status, 'in_transit');
+
+    const arasCargo = core.createCargoClient({
+      provider: aras({
+        username: mock.ARAS_MOCK_USERNAME,
+        password: mock.ARAS_MOCK_PASSWORD,
+        customerCode: mock.ARAS_MOCK_CUSTOMER_CODE,
+        baseUrl: `${server.url}/aras`,
+      }),
+    });
+    const created = await arasCargo.createShipment({
+      referenceId: 'SMOKE-CJS-ARAS',
+      recipient: {
+        name: 'Ada Yilmaz',
+        phone: '05320000000',
+        address: { cityCode: '06', district: 'Cankaya', addressLine: 'Ornek Caddesi No: 1' },
+      },
+    });
+    assert.ok(created.ok, 'Aras shipment should be created');
+    assert.equal(created.value.status, 'created');
   } finally {
     await server.stop();
   }
