@@ -1,0 +1,102 @@
+{
+  "name": "@kopru/server",
+  "version": "0.1.0",
+  "description": "Köprü JSON/REST sunucusu: ödeme ve kargo sağlayıcılarını dilden bağımsız bir HTTP API, OpenAPI 3.1 dokümanı ve Idempotency-Key desteğiyle sunar.",
+  "keywords": [
+    "kopru",
+    "rest",
+    "openapi",
+    "payment",
+    "cargo",
+    "hono"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DevVettel/kopru.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://github.com/DevVettel/kopru/tree/main/packages/server#readme",
+  "bugs": {
+    "url": "https://github.com/DevVettel/kopru/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "kopru-server": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@kopru/core": "workspace:^",
+    "hono": "^4.13.22",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@kopru/aras": "workspace:^",
+    "@kopru/iyzico": "workspace:^",
+    "@kopru/paytr": "workspace:^",
+    "@kopru/yurtici": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@kopru/aras": {
+      "optional": true
+    },
+    "@kopru/iyzico": {
+      "optional": true
+    },
+    "@kopru/paytr": {
+      "optional": true
+    },
+    "@kopru/yurtici": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@kopru/aras": "workspace:*",
+    "@kopru/eslint-config": "workspace:*",
+    "@kopru/iyzico": "workspace:*",
+    "@kopru/mock-server": "workspace:*",
+    "@kopru/paytr": "workspace:*",
+    "@kopru/tsconfig": "workspace:*",
+    "@kopru/tsup-config": "workspace:*",
+    "@kopru/yurtici": "workspace:*",
+    "@seriousme/openapi-schema-validator": "^2.12.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
