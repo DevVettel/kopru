@@ -8,6 +8,7 @@ export const ERROR_CATEGORIES = [
   'provider',
   'network',
   'config',
+  'server',
 ] as const;
 
 /** Hata kategorisi şeması. */
@@ -38,6 +39,13 @@ export const ERROR_CODES = [
   'CARGO_ADDRESS_INVALID',
   'CARGO_SHIPMENT_NOT_FOUND',
   'CARGO_CANCELLATION_NOT_ALLOWED',
+  'SERVER_UNAUTHORIZED',
+  'SERVER_NOT_FOUND',
+  'SERVER_MALFORMED_REQUEST',
+  'SERVER_PAYLOAD_TOO_LARGE',
+  'SERVER_INTERNAL_ERROR',
+  'IDEMPOTENCY_KEY_CONFLICT',
+  'IDEMPOTENCY_REQUEST_IN_PROGRESS',
 ] as const;
 
 /** Hata kodu şeması. */
@@ -160,6 +168,41 @@ export const ERROR_CATALOG = {
     category: 'cargo',
     retryable: false,
     userMessage: 'Gönderi bu aşamada iptal edilemez.',
+  },
+  SERVER_UNAUTHORIZED: {
+    category: 'server',
+    retryable: false,
+    userMessage: 'Bu işlem için yetkiniz yok.',
+  },
+  SERVER_NOT_FOUND: {
+    category: 'server',
+    retryable: false,
+    userMessage: 'İstenen kaynak bulunamadı.',
+  },
+  SERVER_MALFORMED_REQUEST: {
+    category: 'server',
+    retryable: false,
+    userMessage: 'İstek okunamadı.',
+  },
+  SERVER_PAYLOAD_TOO_LARGE: {
+    category: 'server',
+    retryable: false,
+    userMessage: 'Gönderilen veri çok büyük.',
+  },
+  SERVER_INTERNAL_ERROR: {
+    category: 'server',
+    retryable: true,
+    userMessage: 'Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+  },
+  IDEMPOTENCY_KEY_CONFLICT: {
+    category: 'server',
+    retryable: false,
+    userMessage: 'Bu işlem anahtarı farklı bir istekle daha önce kullanılmış.',
+  },
+  IDEMPOTENCY_REQUEST_IN_PROGRESS: {
+    category: 'server',
+    retryable: true,
+    userMessage: 'Aynı işlem hâlâ sürüyor. Lütfen kısa süre sonra tekrar deneyin.',
   },
 } as const satisfies Record<KopruErrorCode, ErrorCodeDefinition>;
 

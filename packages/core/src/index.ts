@@ -40,6 +40,7 @@ export {
   NetworkError,
   PaymentError,
   ProviderError,
+  ServerError,
   ValidationError,
   createKopruError,
   isErrorCodeOf,
