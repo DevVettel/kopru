@@ -10,6 +10,7 @@ import {
   NetworkError,
   PaymentError,
   ProviderError,
+  ServerError,
   ValidationError,
   createKopruError,
   formatIssuePath,
@@ -118,6 +119,7 @@ describe('KopruError', () => {
       ['CARGO_ADDRESS_INVALID', CargoError],
       ['PROVIDER_UNAVAILABLE', ProviderError],
       ['NETWORK_TIMEOUT', NetworkError],
+      ['IDEMPOTENCY_KEY_CONFLICT', ServerError],
     ] as const;
     for (const [code, ErrorClass] of cases) {
       const error = createKopruError({ code, message: 'x' });

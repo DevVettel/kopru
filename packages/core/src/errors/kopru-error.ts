@@ -163,6 +163,19 @@ export class NetworkError extends KopruError {
 }
 
 /**
+ * REST katmanına (`@kopru/server`) özgü hatalar: kimlik doğrulama, bulunamayan uç,
+ * okunamayan istek, idempotency çakışması vb. Sağlayıcı işlemlerinde oluşmaz.
+ */
+export class ServerError extends KopruError {
+  override readonly name: string = 'ServerError';
+
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor -- Parametre tipini kategoriye ait kodlarla daraltır.
+  constructor(options: CategoryErrorOptions<'server'>) {
+    super(options);
+  }
+}
+
+/**
  * Hata kodunun verilen kategoriye ait olup olmadığını kontrol eder (tip daraltıcı).
  */
 export function isErrorCodeOf<C extends ErrorCategory>(
@@ -184,6 +197,7 @@ export function createKopruError(options: KopruErrorOptions): KopruError {
   if (isErrorCodeOf(code, 'cargo')) return new CargoError({ ...options, code });
   if (isErrorCodeOf(code, 'provider')) return new ProviderError({ ...options, code });
   if (isErrorCodeOf(code, 'network')) return new NetworkError({ ...options, code });
+  if (isErrorCodeOf(code, 'server')) return new ServerError({ ...options, code });
   // Tüm kategoriler yukarıda karşılandığından bu satıra ulaşılmaz; yeni kategori eklenirse güvenli varsayılandır.
   /* v8 ignore next */
   return new KopruError(options);
