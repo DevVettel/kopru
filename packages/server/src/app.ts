@@ -196,6 +196,7 @@ export function createServer(options: ServerOptions): ServerApp {
     idempotencyStore: options.idempotencyStore ?? createMemoryIdempotencyStore(),
     idempotencyTtlMs,
     bodyLimitBytes,
+    logger,
   };
   const isReady = options.isReady ?? (() => true);
   const openApiDocument = buildOpenApiDocument();

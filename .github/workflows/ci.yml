@@ -54,3 +54,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Tarball'lar boş bir projeye kurulur; ESM/CJS tipleri ve çalışma zamanı denetlenir.
       - run: pnpm smoke:packages
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # @kopru/server imajı derlenir, mock server'a karşı çalıştırılır ve SIGTERM ile kapatılır.
+      - run: pnpm smoke:docker

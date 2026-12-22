@@ -14,6 +14,7 @@ import {
   toResponse,
   type ServerContext,
 } from './http.js';
+import { safeLog, type ServerLogger } from './logger.js';
 
 /** Bir işlemin isteği: ayrıştırılmış JSON gövde ve yol/sorgu parametreleri. */
 export interface OperationRequest {
@@ -40,6 +41,8 @@ export interface OperationDeps {
   readonly idempotencyTtlMs: number;
   /** İstek gövdesi üst sınırı (bayt). */
   readonly bodyLimitBytes: number;
+  /** Log olaylarını alan fonksiyon (örn. idempotency deposu hataları). */
+  readonly logger?: ServerLogger | undefined;
 }
 
 function malformed(message: string): ServerError {
@@ -157,9 +160,24 @@ async function withIdempotency(
   try {
     response = await execute();
   } catch (error) {
-    await store.release(scope);
+    try {
+      await store.release(scope);
+    } catch {
+      // Asıl hata korunur; bırakılamayan kilit TTL sonunda düşer.
+    }
     throw error;
   }
-  await store.complete(scope, response, ttlMs);
+  try {
+    await store.complete(scope, response, ttlMs);
+  } catch (error) {
+    // İşlem sağlayıcıda yapıldı: 500 dönmek istemciyi tekrar denemeye ve çift işleme
+    // yöneltirdi. Yanıt yine verilir; kilit kalır, aynı anahtarla tekrar deneme TTL
+    // dolana kadar 409 alır.
+    safeLog(deps.logger, {
+      type: 'error',
+      requestId: c.get('requestId'),
+      message: `Idempotency store could not save the response (${error instanceof Error ? error.name : typeof error}); the key stays locked until it expires`,
+    });
+  }
   return [response];
 }

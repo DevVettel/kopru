@@ -2,3 +2,5 @@ dist
 coverage
 pnpm-lock.yaml
 .changeset/*.md
+# Testlerin ürettiği dosya snapshot'ları; biçimi test belirler.
+**/__snapshots__

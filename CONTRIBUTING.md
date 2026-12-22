@@ -55,6 +55,7 @@ Büyük bir değişikliğe başlamadan önce issue açıp konuşmak, boşa emek 
 | `pnpm format:check`     | Biçimlendirmeyi denetler (CI'da zorunlu)                                               |
 | `pnpm example:checkout` | Örnek alışveriş akışını çalıştırır                                                     |
 | `pnpm smoke:packages`   | Paketleri tarball olarak boş bir projeye kurar; ESM/CJS tiplerini ve çalışmasını dener |
+| `pnpm smoke:docker`     | `@kopru/server` Docker imajını derler ve mock server'a karşı dener (Docker gerekir)    |
 | `pnpm changeset`        | Sürüm notu (changeset) ekler                                                           |
 
 Tek bir paket üzerinde çalışırken filtre kullanabilirsiniz: `pnpm --filter @kopru/core test`

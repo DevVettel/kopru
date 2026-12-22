@@ -151,7 +151,7 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 
 ---
 
-## M11: `@kopru/server` ⬜
+## M11: `@kopru/server` ✅
 
 **Amaç:** Köprü'yü dilden bağımsız bir JSON/REST servisi olarak çalıştırmak (ARCHITECTURE §6.4, §7).
 
@@ -171,6 +171,16 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 | M11.11 | Entegrasyon testleri: mock server'a karşı tüm uçlar, kimlik doğrulama, idempotency yarış durumu, hassas verinin logda olmadığı test                                                               |                                                                    |
 
 **Bitti sayılır:** Tüm uçlar mock server'a karşı uçtan uca test edilmiştir; OpenAPI dokümanı geçerlidir; Docker imajı CI'da derlenir ve `/health` yanıt verir.
+
+**Durum (2026-12-15):** M11.0–M11.11 tamamlandı. Notlar:
+
+- **Core:** Yeni hata kategorisi `server` ve `ServerError`; kodlar `SERVER_UNAUTHORIZED`, `SERVER_NOT_FOUND`, `SERVER_MALFORMED_REQUEST`, `SERVER_PAYLOAD_TOO_LARGE`, `SERVER_INTERNAL_ERROR`, `IDEMPOTENCY_KEY_CONFLICT`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`. HTTP durum eşlemesi ARCHITECTURE §6.4'teki tabloda.
+- **M11.2:** Gövde üst sınırı için `hono/body-limit` yerine kendi `readBody` fonksiyonu kullanılır (`Content-Length` gönderilmeyen akışlarda da okumayı keser; Hono ara katmanının tipleri lint kurallarına takılıyordu).
+- **M11.6:** Parmak izi sorgu dizesini de kapsar (`?by=trackingNumber`). Hata yanıtları da kaydedilir ve tekrar verilir. Yanıt işlemden sonra depoya yazılamazsa gerçek yanıt yine döner ve kilit TTL boyunca kalır; bu davranış ADR-0009'a eklendi.
+- **M11.8:** Sağlayıcı paketleri `peerDependency` (isteğe bağlı) ve dinamik `import()` ile yüklenir. Köprü dışı sağlayıcılar `package` / `export` alanlarıyla kullanılabilir.
+- **M11.10:** İmaj, paketleri npm'e yayımlanacak tarball'lar olarak kurar (kaynak kod ve pnpm imajda yoktur). `pnpm smoke:docker` imajı derler, mock server'a karşı çalıştırır; root olmayan kullanıcı, `HEALTHCHECK`, kimlik doğrulama, ödeme ve kargo uçları, `SIGTERM` ile 0 çıkış kodu ve loglarda hassas veri olmaması denetlenir. CI'da zorunlu olmayan `Docker image` işi olarak çalışır.
+- **Düzeltmeler:** Kapanışta, açık istek bittikten sonra boşta kalan keep-alive bağlantısı Node'un 5 saniyelik zaman aşımını bekliyordu; artık hemen kapanır.
+- **M11.11:** Server: 76 test (%98,6 satır kapsamı). OpenAPI dokümanı `@seriousme/openapi-schema-validator` ile doğrulanır; dosya snapshot'ı ve "her uç dokümanda" testi var. Paket smoke testine ESM/CJS ve `kopru-server` CLI olarak eklendi.
 
 ---
 

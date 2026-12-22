@@ -2,7 +2,7 @@
   "name": "@kopru/package-smoke",
   "version": "0.0.0",
   "private": true,
-  "description": "Yayımlanacak paketlerin tarball'larını boş bir projeye kurup ESM ve CJS olarak dener.",
+  "description": "Yayımlanacak paketlerin tarball'larını boş bir projeye kurup ESM ve CJS olarak dener; @kopru/server Docker imajını mock server'a karşı çalıştırır.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -10,12 +10,14 @@
   },
   "scripts": {
     "smoke": "node src/main.ts",
+    "smoke:docker": "node src/docker.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "clean": "rm -rf .turbo"
   },
   "devDependencies": {
     "@kopru/eslint-config": "workspace:*",
+    "@kopru/mock-server": "workspace:*",
     "@kopru/tsconfig": "workspace:*",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",

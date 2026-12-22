@@ -31,6 +31,7 @@ import {
   startMockServer,
 } from '@kopru/mock-server';
 import { paytr } from '@kopru/paytr';
+import { createServer, startServer } from '@kopru/server';
 import { yurtici } from '@kopru/yurtici';
 
 // ESM-only alt giriş: Vitest kurulu olmadığı için yüklenmez, yalnızca çözümlenebildiği denetlenir.
@@ -120,6 +121,33 @@ try {
   const returned = await arasCargo.trackShipment({ referenceId: ARAS_MOCK_RETURNED_CODE });
   assert.ok(returned.ok, 'Aras tracking should succeed');
   assert.equal(returned.value.status, 'returned');
+
+  // REST sunucusu: sağlayıcı paketleri peer dependency olarak aynı core kopyasını kullanır.
+  const apiKey = 'smoke-api-key-0123456789';
+  const rest = await startServer({
+    payment: iyzico({
+      apiKey: IYZICO_MOCK_API_KEY,
+      secretKey: IYZICO_MOCK_SECRET_KEY,
+      baseUrl: `${server.url}/iyzico`,
+    }),
+    apiKeys: [apiKey],
+    port: 0,
+  });
+  try {
+    const response = await fetch(`${rest.url}/v1/payments/charge`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...request, orderId: 'SMOKE-ESM-REST' }),
+    });
+    assert.equal(response.status, 200, 'REST charge should succeed');
+  } finally {
+    await rest.stop();
+  }
+  const openapi = await createServer({
+    cargo: yurtici({ username: 'u', password: 'p' }),
+    apiKeys: [apiKey],
+  }).request('/openapi.json');
+  assert.equal(openapi.status, 200);
 } finally {
   await server.stop();
 }

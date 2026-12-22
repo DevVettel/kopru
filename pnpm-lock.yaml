@@ -368,6 +368,9 @@ importers:
       '@kopru/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@kopru/mock-server':
+        specifier: workspace:*
+        version: link:../../packages/mock-server
       '@kopru/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig

@@ -7,6 +7,7 @@ import type * as CoreModule from '@kopru/core';
 import type * as IyzicoModule from '@kopru/iyzico';
 import type * as MockServerModule from '@kopru/mock-server';
 import type * as PaytrModule from '@kopru/paytr';
+import type * as ServerModule from '@kopru/server';
 import type * as YurticiModule from '@kopru/yurtici';
 
 // Tip silme `import x = require()` sözdizimini desteklemez; `require` sonucu modül tipine bağlanır.
@@ -17,6 +18,7 @@ const core = require('@kopru/core') as typeof CoreModule;
 const { iyzico } = require('@kopru/iyzico') as typeof IyzicoModule;
 const mock = require('@kopru/mock-server') as typeof MockServerModule;
 const { paytr } = require('@kopru/paytr') as typeof PaytrModule;
+const { createServer } = require('@kopru/server') as typeof ServerModule;
 const { yurtici } = require('@kopru/yurtici') as typeof YurticiModule;
 
 // CJS girişlerinin gerçekten `.cjs` dosyaları olduğu denetlenir.
@@ -27,6 +29,7 @@ for (const name of [
   '@kopru/yurtici',
   '@kopru/aras',
   '@kopru/mock-server',
+  '@kopru/server',
 ]) {
   assert.match(require.resolve(name), /\/dist\/index\.cjs$/);
 }
@@ -108,6 +111,21 @@ async function main(): Promise<void> {
     });
     assert.ok(created.ok, 'Aras shipment should be created');
     assert.equal(created.value.status, 'created');
+
+    const apiKey = 'smoke-api-key-0123456789';
+    const app = createServer({
+      cargo: yurtici({
+        username: mock.YURTICI_MOCK_USERNAME,
+        password: mock.YURTICI_MOCK_PASSWORD,
+        baseUrl: `${server.url}/yurtici`,
+      }),
+      apiKeys: [apiKey],
+    });
+    const response = await app.request(
+      `/v1/cargo/shipments/${mock.YURTICI_MOCK_IN_TRANSIT_KEY}/tracking`,
+      { headers: { Authorization: `Bearer ${apiKey}` } },
+    );
+    assert.equal(response.status, 200, 'REST tracking should succeed');
   } finally {
     await server.stop();
   }

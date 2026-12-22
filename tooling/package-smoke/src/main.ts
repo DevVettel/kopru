@@ -6,7 +6,7 @@
  * - Tarball içeriği (`dist`, README, LICENSE) ve `workspace:` bağımlılıklarının sürüme çevrilmesi
  * - `.d.ts` ve `.d.cts` tiplerinin `moduleResolution: nodenext` ile derlenmesi
  * - ESM ve CJS çıktılarının çalışması (mock server'a karşı ödeme ve kargo takibi)
- * - `kopru-mock` CLI'ının kurulumdan sonra çalışması
+ * - `kopru-mock` ve `kopru-server` CLI'larının kurulumdan sonra çalışması
  *
  * Paketlerin önceden derlenmiş olması gerekir (`pnpm smoke:packages` bunu yapar).
  * Kullanım: `node src/main.ts [--keep]` (`--keep` geçici dizini silmez).
@@ -24,6 +24,7 @@ const PACKAGES = [
   { name: '@kopru/yurtici', dir: 'packages/cargo-yurtici' },
   { name: '@kopru/aras', dir: 'packages/cargo-aras' },
   { name: '@kopru/mock-server', dir: 'packages/mock-server' },
+  { name: '@kopru/server', dir: 'packages/server' },
 ] as const;
 
 /** Her tarball'da bulunması gereken dosyalar. */
@@ -156,6 +157,17 @@ function main(): void {
     const help = run(join(consumerDir, 'node_modules/.bin/kopru-mock'), ['--help'], consumerDir);
     if (!help.includes('kopru-mock')) throw new Error('Unexpected "kopru-mock --help" output');
     console.log('  kopru-mock --help: ok');
+
+    step('Running the kopru-server CLI');
+    const serverHelp = run(
+      join(consumerDir, 'node_modules/.bin/kopru-server'),
+      ['--help'],
+      consumerDir,
+    );
+    if (!serverHelp.includes('kopru-server')) {
+      throw new Error('Unexpected "kopru-server --help" output');
+    }
+    console.log('  kopru-server --help: ok');
 
     console.log('\n✔ Package smoke test passed');
   } finally {

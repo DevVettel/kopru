@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+**/*.log
+.git
+.github
+.changeset
+kopru-assets
+.env
+.env.*
+**/.DS_Store

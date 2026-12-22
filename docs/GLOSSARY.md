@@ -47,6 +47,8 @@ Bu sözlük, Türkçe alan terimlerinin kodda hangi **İngilizce** isimle karş�
 | Bildirim / Webhook               | `notification`                 | Sağlayıcının sunucudan sunucuya gönderdiği sonuç bildirimi. Fonksiyon: `parseNotification`, capability: `notifications`. |
 | Bildirim yanıtı                  | `acknowledgement`              | Bildirimi gönderen sağlayıcıya dönülecek HTTP yanıtı (örn. PayTR için `OK`).                                             |
 | Idempotency anahtarı             | `idempotencyKey`               | Aynı isteğin tekrarında işlemin ikinci kez yapılmamasını sağlayan istemci anahtarı (`Idempotency-Key` başlığı).          |
+| Idempotency deposu               | `IdempotencyStore`             | REST sunucusunun idempotency kayıtlarını tuttuğu depo arayüzü; varsayılanı bellek içidir.                                |
+| Parmak izi                       | `fingerprint`                  | İsteğin (sorgu + gövde) SHA-256 özeti; aynı anahtarla farklı istek gönderildiğini anlamak için kullanılır.               |
 
 ## Kargo
 
