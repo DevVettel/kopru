@@ -117,13 +117,16 @@ Yazma uçları `Idempotency-Key` başlığını kabul eder (1–255 karakter, bo
 
 Anahtarlar API anahtarı ve uç bazında ayrıdır. Kayıtlar varsayılan olarak 24 saat tutulur (`KOPRU_SERVER_IDEMPOTENCY_TTL_SECONDS`).
 
-Varsayılan depo bellek içidir, bu yüzden tek bir sunucu örneği için uygundur. Birden çok örnek çalışıyorsa paylaşılan bir depo (örn. Redis) `IdempotencyStore` arayüzüyle uygulanıp `createServer({ idempotencyStore })` ile verilir. `begin` işlemi atomik olmalıdır ([ADR-0009](../../docs/adr/0009-idempotency-store.md)).
+Varsayılan depo bellek içidir, bu yüzden tek bir sunucu örneği için uygundur. Birden çok örnek çalışıyorsa paylaşılan bir depo (örn. Redis) `IdempotencyStore` arayüzüyle uygulanıp `createServer({ idempotencyStore })` ile verilir. `begin` işlemi atomik olmalıdır ([ADR-0009](../../docs/adr/0009-idempotency-store.md)). Redis örneği ve tekrar deneme kuralları: [REST sunucusu rehberi](../../docs/guides/rest-server.md).
+
+> [!CAUTION]
+> PayTR'de `3ds/init` yanıtı kart verisi içerir ve `Idempotency-Key` gönderilirse kayıt süresi boyunca depoda tutulur. PayTR ile 3DS başlatırken bu başlığı göndermeyin.
 
 ## Sağlayıcı Bildirimleri (Webhook)
 
 Sağlayıcı panelinde bildirim adresi olarak `https://<sunucu>/v1/payments/notifications/<sağlayıcı>` verilir (örn. `/v1/payments/notifications/paytr`). Bu uç API anahtarı istemez. İstek sağlayıcının imzasıyla doğrulanır, geçersiz imza `401 WEBHOOK_SIGNATURE_INVALID` alır. Yanıt, sağlayıcının beklediği onaydır (PayTR için düz metin `OK`).
 
-Doğrulanmış bildirimi işlemek için programatik API'de `onPaymentNotification` verilir. Bu fonksiyon hata fırlatırsa sağlayıcıya `500` dönülür ve sağlayıcı bildirimi yeniden dener. CLI ile çalışırken bildirimler yalnızca loglanır.
+Doğrulanmış bildirimi işlemek için programatik API'de `onPaymentNotification` verilir. Bu fonksiyon hata fırlatırsa sağlayıcıya `500` dönülür ve sağlayıcı bildirimi yeniden dener. CLI ile çalışırken bildirimler doğrulanır, yalnızca loglanır ve sağlayıcıya başarılı yanıt dönülür; bildirimlere ihtiyacınız varsa sunucuyu programatik olarak başlatın. Ayrıntılar: [Webhook rehberi](../../docs/guides/webhooks.md).
 
 ## Konfigürasyon
 

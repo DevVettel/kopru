@@ -51,7 +51,7 @@ Köprü'de öncelik geliştirici deneyimidir (DX).
 
 **Gerçekçi mock sunucu.** `@kopru/mock-server` sağlayıcıların davranışını taklit eder. Gerçek bir sağlayıcı hesabı açmadan bütün akışları (3D Secure dâhil) yerelde ve CI'da test edebilirsiniz.
 
-**İki kullanım modu.** Köprü'yü Node.js uygulamanıza npm paketi olarak ekleyebilirsiniz. Dilden bağımsız bir JSON/REST servisi olarak ayağa kaldırıp PHP, Python, Go ya da başka bir istemciden de kullanabilirsiniz (REST sunucusu Faz 2'de geliyor).
+**İki kullanım modu.** Köprü'yü Node.js uygulamanıza npm paketi olarak ekleyebilirsiniz. Dilden bağımsız bir JSON/REST servisi olarak ayağa kaldırıp PHP, Python, Go ya da başka bir istemciden de kullanabilirsiniz ([REST sunucusu rehberi](./docs/guides/rest-server.md)).
 
 ## Kapsam
 
@@ -63,15 +63,15 @@ Köprü'de öncelik geliştirici deneyimidir (DX).
 
 ## Paketler
 
-| Paket                                          | Durum                  | Açıklama                                                                               |
-| ---------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| [`@kopru/core`](./packages/core)               | `0.1.0` yayımlandı     | Ortak sözleşmeler, Zod şemaları, hata sınıfları, HTTP istemcisi, yardımcılar           |
-| [`@kopru/mock-server`](./packages/mock-server) | `0.1.0` yayımlandı     | iyzico, PayTR, Yurtiçi ve Aras senaryolarıyla çalışan sağlayıcı taklit sunucusu ve CLI |
-| [`@kopru/iyzico`](./packages/payment-iyzico)   | `0.1.0` yayımlandı     | iyzico ödeme sağlayıcısı                                                               |
-| [`@kopru/yurtici`](./packages/cargo-yurtici)   | `0.1.0` yayımlandı     | Yurtiçi Kargo sağlayıcısı                                                              |
-| [`@kopru/paytr`](./packages/payment-paytr)     | Geliştiriliyor (Faz 2) | PayTR ödeme sağlayıcısı (Direkt API)                                                   |
-| [`@kopru/aras`](./packages/cargo-aras)         | Geliştiriliyor (Faz 2) | Aras Kargo sağlayıcısı                                                                 |
-| [`@kopru/server`](./packages/server)           | Geliştiriliyor (Faz 2) | JSON/REST sunucusu: OpenAPI 3.1, Idempotency-Key, sağlayıcı bildirimleri, Docker imajı |
+| Paket                                          | Durum                    | Açıklama                                                                               |
+| ---------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
+| [`@kopru/core`](./packages/core)               | `0.1.0` yayımlandı       | Ortak sözleşmeler, Zod şemaları, hata sınıfları, HTTP istemcisi, yardımcılar           |
+| [`@kopru/mock-server`](./packages/mock-server) | `0.1.0` yayımlandı       | iyzico, PayTR, Yurtiçi ve Aras senaryolarıyla çalışan sağlayıcı taklit sunucusu ve CLI |
+| [`@kopru/iyzico`](./packages/payment-iyzico)   | `0.1.0` yayımlandı       | iyzico ödeme sağlayıcısı                                                               |
+| [`@kopru/yurtici`](./packages/cargo-yurtici)   | `0.1.0` yayımlandı       | Yurtiçi Kargo sağlayıcısı                                                              |
+| [`@kopru/paytr`](./packages/payment-paytr)     | `0.2.0` ile yayımlanacak | PayTR ödeme sağlayıcısı (Direkt API)                                                   |
+| [`@kopru/aras`](./packages/cargo-aras)         | `0.2.0` ile yayımlanacak | Aras Kargo sağlayıcısı                                                                 |
+| [`@kopru/server`](./packages/server)           | `0.2.0` ile yayımlanacak | JSON/REST sunucusu: OpenAPI 3.1, Idempotency-Key, sağlayıcı bildirimleri, Docker imajı |
 
 ## Kullanım
 
@@ -105,7 +105,9 @@ if (result.ok) {
 }
 ```
 
-3D Secure ödeme, kargo, takip ve iadeyi uçtan uca gösteren, hesap gerektirmeyen örnek: [`examples/checkout-flow`](./examples/checkout-flow) (`pnpm example:checkout`).
+3D Secure ödeme, kargo, takip ve iadeyi uçtan uca gösteren, hesap gerektirmeyen örnek: [`examples/checkout-flow`](./examples/checkout-flow) (`pnpm example:checkout`, sağlayıcı seçmek için `--payment paytr --cargo aras`).
+
+Aynı işlemleri REST üzerinden `curl` ve `fetch` ile yapan örnek: [`examples/rest-client`](./examples/rest-client) (`pnpm example:rest`).
 
 ## Geliştirme
 
@@ -128,6 +130,9 @@ Bütün komutlar ve PR süreci [katkı rehberinde](./CONTRIBUTING.md) anlatılı
 | [ARCHITECTURE.md](./ARCHITECTURE.md)                                                 | Teknik mimari, monorepo yapısı, sağlayıcı eklenti sistemi |
 | [ROADMAP.md](./ROADMAP.md)                                                           | MVP ve sonraki fazlar                                     |
 | [docs/plans/PHASE-1.md](./docs/plans/PHASE-1.md)                                     | Faz 1'in görev bazlı uygulama planı                       |
+| [docs/plans/PHASE-2.md](./docs/plans/PHASE-2.md)                                     | Faz 2'nin görev bazlı uygulama planı                      |
+| [docs/guides/rest-server.md](./docs/guides/rest-server.md)                           | REST sunucusu: Docker, konfigürasyon, idempotency         |
+| [docs/guides/webhooks.md](./docs/guides/webhooks.md)                                 | Ödeme bildirimlerini doğrulama ve işleme                  |
 | [docs/guides/adding-a-provider.md](./docs/guides/adding-a-provider.md)               | Yeni sağlayıcı ekleme rehberi                             |
 | [docs/guides/testing-with-mock-server.md](./docs/guides/testing-with-mock-server.md) | Mock sunucu ile test, test kartları ve gönderileri        |
 | [docs/adr](./docs/adr/)                                                              | Mimari karar kayıtları (ADR)                              |
