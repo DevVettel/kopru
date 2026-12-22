@@ -303,7 +303,20 @@ Her sağlayıcı paketi, kendi ham kodlarını bu kataloğa eşleyen bir tablo t
 }
 ```
 
-HTTP durum kodu kategoriye göre belirlenir (`validation` → 422, `config` → 500, `network` → 502/504, iş hataları → 402/409 vb.).
+HTTP durum kodu önce koda özgü tablodan (`CODE_HTTP_STATUS`), yoksa kategoriden (`CATEGORY_HTTP_STATUS`) belirlenir. İki tablo da `packages/server/src/errors.ts` içinde, tek yerde tanımlıdır:
+
+| Kategori                                | HTTP | Koda özgü istisnalar                                                                                                                                                                                 |
+| --------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validation`                            | 422  |                                                                                                                                                                                                      |
+| `payment`                               | 402  |                                                                                                                                                                                                      |
+| `cargo`                                 | 422  | `CARGO_SHIPMENT_NOT_FOUND` → 404, `CARGO_CANCELLATION_NOT_ALLOWED` → 409                                                                                                                             |
+| `provider`                              | 502  | `PROVIDER_CAPABILITY_NOT_SUPPORTED` → 501                                                                                                                                                            |
+| `network`                               | 502  | `NETWORK_TIMEOUT` → 504                                                                                                                                                                              |
+| `config`                                | 500  |                                                                                                                                                                                                      |
+| `server` (yalnızca REST katmanı üretir) | 500  | `SERVER_MALFORMED_REQUEST` → 400, `SERVER_UNAUTHORIZED` → 401, `SERVER_NOT_FOUND` → 404, `SERVER_PAYLOAD_TOO_LARGE` → 413, `IDEMPOTENCY_REQUEST_IN_PROGRESS` → 409, `IDEMPOTENCY_KEY_CONFLICT` → 422 |
+| —                                       |      | `WEBHOOK_SIGNATURE_INVALID` → 401                                                                                                                                                                    |
+
+`requestId`, `X-Request-Id` yanıt başlığıyla aynıdır; istemci geçerli bir `X-Request-Id` gönderirse o kullanılır. Köprü dışı (beklenmeyen) istisnalar ayrıntı sızdırılmadan `SERVER_INTERNAL_ERROR` (500, `retryable: true`) olarak döner.
 
 ---
 
@@ -315,6 +328,10 @@ HTTP durum kodu kategoriye göre belirlenir (`validation` → 422, `config` → 
 - Idempotency-Key başlığı desteklenir; kayıtlar enjekte edilen bir `IdempotencyStore`'da tutulur, varsayılanı bellek içidir ([ADR-0009](./docs/adr/0009-idempotency-store.md)).
 - Sunucuya erişim Bearer API anahtarıyla korunur; anahtar tanımlanmadan sunucu başlamaz. Sağlayıcı bildirim uçları (`/v1/payments/notifications/:provider`) API anahtarı yerine sağlayıcı imzasıyla korunur ve sağlayıcının belirlediği `acknowledgement` yanıtını döner.
 - Sağlayıcı kimlik bilgileri ortam değişkenleri veya `kopru.config.json` ile sağlanır, Zod ile doğrulanır ve asla loglanmaz.
+- **Programatik API:** `createServer({ payment?, cargo?, apiKeys, idempotencyStore?, logger?, onPaymentNotification? })` bir Hono uygulaması döner; `startServer({ ...seçenekler, port, hostname })` onu Node.js'te çalıştırır ve `stop()` ile düzgün kapatır (`/ready` → 503, açık istekler beklenir).
+- **Konfigürasyon (K7):** CLI (`kopru-server`) ayarları `KOPRU_SERVER_*`, `KOPRU_PAYMENT_PROVIDER` / `KOPRU_CARGO_PROVIDER` ve `KOPRU_<SAĞLAYICI>_<ALAN>` ortam değişkenlerinden ve `kopru.config.json` dosyasından okur; ortam değişkenleri dosyayı ezer. Sağlayıcı paketi `@kopru/<sağlayıcı>` adıyla dinamik `import()` ile yüklenir ve fabrikası konfigürasyonla çağrılır; konfigürasyonu sağlayıcının kendi şeması doğrular. Hatalı konfigürasyon başlangıçta `ConfigurationError` ile sonlanır.
+- **Loglar:** İstek, sağlayıcı (upstream), bildirim, hata ve uyarı olayları yapılandırılmış olarak `logger` fonksiyonuna verilir; CLI bunları tek satırlık JSON olarak yazar. İstek gövdesi, sorgu dizesi ve başlıklar loglanmaz; sağlayıcı adresleri core HTTP istemcisinin maskesinden geçer; API anahtarı yerine özetinden türetilen `apiKeyId` yazılır.
+- **Docker:** `packages/server/Dockerfile` çok aşamalıdır. Derleme aşaması paketleri yayımlanacak tarball'lar olarak üretir, çalışma aşaması bunları `node:22-slim` üzerine npm ile kurar ve root olmayan `node` kullanıcısıyla çalıştırır. CI'daki `Docker image` işi imajı mock server'a karşı dener (`pnpm smoke:docker`).
 
 ## 8. `@kopru/mock-server`
 

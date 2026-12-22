@@ -61,6 +61,19 @@ export async function startServer(options: StartServerOptions): Promise<RunningS
   const listener = getRequestListener(app.fetch);
   // Hata yönetimi Hono'nun `onError` katmanında yapılır; dinleyicinin sözü beklenmez.
   const server = createHttpServer((incoming, outgoing) => {
+    if (draining) {
+      // Kapanış sırasında mevcut keep-alive bağlantısından gelen istek son istek olur.
+      outgoing.setHeader('Connection', 'close');
+    } else {
+      // Kapanış başladıktan sonra biten yanıtın bağlantısı keep-alive süresini beklemeden kapanır.
+      outgoing.once('finish', () => {
+        if (draining) {
+          setImmediate(() => {
+            server.closeIdleConnections();
+          });
+        }
+      });
+    }
     void listener(incoming, outgoing);
   });
   const address = await bind(server, listen.value.port, listen.value.hostname);

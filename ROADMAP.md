@@ -99,11 +99,11 @@ Köprü'nün geliştirme fazları ve her fazın tamamlanma kriterleri. Fazlar s�
 
 > 📋 Görev bazlı detaylı uygulama planı: [docs/plans/PHASE-2.md](./docs/plans/PHASE-2.md)
 
-- [ ] `@kopru/server`: JSON/REST ara katmanı, OpenAPI dokümanı, Idempotency-Key desteği, Docker imajı
+- [x] `@kopru/server`: JSON/REST ara katmanı, OpenAPI dokümanı, Idempotency-Key desteği, Docker imajı (yayın M12'de)
 - [x] İkinci ödeme sağlayıcısı: `@kopru/paytr` (yayın M12'de)
 - [x] İkinci kargo sağlayıcısı: `@kopru/aras` (yayın M12'de)
-- [ ] Taksit sorgulama (BIN bazlı) ve kısmi iade
-- [ ] Webhook / callback doğrulama yardımcıları
+- [x] Taksit sorgulama (BIN bazlı) ve kısmi iade (yayın M12'de)
+- [x] Webhook / callback doğrulama yardımcıları (yayın M12'de)
 
 ## Faz 3: Banka Sanal POS'ları
 

@@ -1,0 +1,2547 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Köprü REST API",
+    "version": "1.0.0",
+    "description": "Türkiye'deki ödeme ve kargo sağlayıcıları için standart JSON/REST arayüzü. Tutarlar kuruş cinsinden tam sayıdır.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "tags": [
+    {
+      "name": "payments",
+      "description": "Ödeme işlemleri"
+    },
+    {
+      "name": "cargo",
+      "description": "Kargo işlemleri"
+    },
+    {
+      "name": "system",
+      "description": "Sağlık ve doküman uçları"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/payments/charge": {
+      "post": {
+        "operationId": "charge",
+        "summary": "Karttan tek adımda tahsilat (Non-3DS)",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/3ds/init": {
+      "post": {
+        "operationId": "initThreeDS",
+        "summary": "3D Secure akışını başlatır",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreeDSInitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreeDSInitResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/3ds/complete": {
+      "post": {
+        "operationId": "completeThreeDS",
+        "summary": "Banka callback verisiyle 3D Secure ödemesini tamamlar",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreeDSCallback"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/refunds": {
+      "post": {
+        "operationId": "refund",
+        "summary": "Tam veya kısmi iade",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/installments/query": {
+      "post": {
+        "operationId": "queryInstallments",
+        "summary": "BIN ve tutara göre taksit seçenekleri",
+        "tags": [
+          "payments"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentQueryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentQueryResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/notifications/{provider}": {
+      "post": {
+        "operationId": "receivePaymentNotification",
+        "summary": "Sağlayıcı bildirimi (webhook) alır",
+        "description": "API anahtarı yerine sağlayıcının imzasıyla korunur. Gövde sağlayıcının gönderdiği biçimde (JSON veya form) olduğu gibi okunur; yanıt sağlayıcının beklediği onaydır (örn. PayTR için düz metin `OK`).",
+        "tags": [
+          "payments"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Yapılandırılmış ödeme sağlayıcısının kimliği (örn. `iyzico`).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {}
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sağlayıcıya dönülen onay.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cargo/shipments": {
+      "post": {
+        "operationId": "createShipment",
+        "summary": "Gönderi oluşturur",
+        "tags": [
+          "cargo"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShipmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shipment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cargo/shipments/{id}": {
+      "delete": {
+        "operationId": "cancelShipment",
+        "summary": "Gönderiyi iptal eder",
+        "tags": [
+          "cargo"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Gönderi referansı (varsayılan) veya `by=trackingNumber` ile takip numarası.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "referenceId",
+                "trackingNumber"
+              ],
+              "default": "referenceId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replayed": {
+                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shipment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cargo/shipments/{id}/tracking": {
+      "get": {
+        "operationId": "trackShipment",
+        "summary": "Gönderi durumu ve hareket geçmişi",
+        "tags": [
+          "cargo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Gönderi referansı (varsayılan) veya `by=trackingNumber` ile takip numarası.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "referenceId",
+                "trackingNumber"
+              ],
+              "default": "referenceId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Başarılı.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentTracking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Köprü hata zarfı; HTTP durum kodu hata kategorisine göre belirlenir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Canlılık kontrolü",
+        "tags": [
+          "system"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Süreç çalışıyor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "ready",
+        "summary": "Hazırlık kontrolü",
+        "tags": [
+          "system"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "İstek kabul ediliyor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sunucu kapanıyor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openApiDocument",
+        "summary": "Bu doküman",
+        "tags": [
+          "system"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 dokümanı.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Sunucuya tanımlı API anahtarlarından biri (`KOPRU_SERVER_API_KEYS`)."
+      }
+    },
+    "schemas": {
+      "ChargeRequest": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ]
+          },
+          "installments": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36
+          },
+          "card": {
+            "type": "object",
+            "properties": {
+              "holderName": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100
+              },
+              "number": {
+                "type": "string"
+              },
+              "expiry": {
+                "type": "string",
+                "pattern": "^(0[1-9]|1[0-2])\\/\\d{2}$"
+              },
+              "cvc": {
+                "type": "string",
+                "pattern": "^\\d{3,4}$"
+              }
+            },
+            "required": [
+              "holderName",
+              "number",
+              "expiry",
+              "cvc"
+            ]
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "identityNumber": {
+                "type": "string"
+              },
+              "ip": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "ipv4",
+                    "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                  },
+                  {
+                    "type": "string",
+                    "format": "ipv6",
+                    "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$"
+                  }
+                ]
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "cityCode": {
+                    "type": "string",
+                    "enum": [
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45",
+                      "46",
+                      "47",
+                      "48",
+                      "49",
+                      "50",
+                      "51",
+                      "52",
+                      "53",
+                      "54",
+                      "55",
+                      "56",
+                      "57",
+                      "58",
+                      "59",
+                      "60",
+                      "61",
+                      "62",
+                      "63",
+                      "64",
+                      "65",
+                      "66",
+                      "67",
+                      "68",
+                      "69",
+                      "70",
+                      "71",
+                      "72",
+                      "73",
+                      "74",
+                      "75",
+                      "76",
+                      "77",
+                      "78",
+                      "79",
+                      "80",
+                      "81",
+                      "01",
+                      "02",
+                      "03",
+                      "04",
+                      "05",
+                      "06",
+                      "07",
+                      "08",
+                      "09"
+                    ]
+                  },
+                  "district": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "neighborhood": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "addressLine": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "cityCode",
+                  "district",
+                  "addressLine"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "firstName",
+              "lastName",
+              "email"
+            ]
+          },
+          "billingAddress": {
+            "type": "object",
+            "properties": {
+              "cityCode": {
+                "type": "string",
+                "enum": [
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17",
+                  "18",
+                  "19",
+                  "20",
+                  "21",
+                  "22",
+                  "23",
+                  "24",
+                  "25",
+                  "26",
+                  "27",
+                  "28",
+                  "29",
+                  "30",
+                  "31",
+                  "32",
+                  "33",
+                  "34",
+                  "35",
+                  "36",
+                  "37",
+                  "38",
+                  "39",
+                  "40",
+                  "41",
+                  "42",
+                  "43",
+                  "44",
+                  "45",
+                  "46",
+                  "47",
+                  "48",
+                  "49",
+                  "50",
+                  "51",
+                  "52",
+                  "53",
+                  "54",
+                  "55",
+                  "56",
+                  "57",
+                  "58",
+                  "59",
+                  "60",
+                  "61",
+                  "62",
+                  "63",
+                  "64",
+                  "65",
+                  "66",
+                  "67",
+                  "68",
+                  "69",
+                  "70",
+                  "71",
+                  "72",
+                  "73",
+                  "74",
+                  "75",
+                  "76",
+                  "77",
+                  "78",
+                  "79",
+                  "80",
+                  "81",
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09"
+                ]
+              },
+              "district": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "neighborhood": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "addressLine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "postalCode": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "cityCode",
+              "district",
+              "addressLine"
+            ]
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "price": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "TRY",
+                        "USD",
+                        "EUR"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "currency"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "category",
+                "price"
+              ]
+            }
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "orderId",
+          "amount",
+          "card",
+          "buyer"
+        ]
+      },
+      "ChargeResult": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "installments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "cardBin": {
+            "type": "string",
+            "pattern": "^\\d{6,8}$"
+          },
+          "cardLastFour": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          },
+          "cardFamily": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "transactionId",
+          "orderId",
+          "amount",
+          "installments",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ThreeDSInitRequest": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ]
+          },
+          "installments": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36
+          },
+          "card": {
+            "type": "object",
+            "properties": {
+              "holderName": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100
+              },
+              "number": {
+                "type": "string"
+              },
+              "expiry": {
+                "type": "string",
+                "pattern": "^(0[1-9]|1[0-2])\\/\\d{2}$"
+              },
+              "cvc": {
+                "type": "string",
+                "pattern": "^\\d{3,4}$"
+              }
+            },
+            "required": [
+              "holderName",
+              "number",
+              "expiry",
+              "cvc"
+            ]
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "identityNumber": {
+                "type": "string"
+              },
+              "ip": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "ipv4",
+                    "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                  },
+                  {
+                    "type": "string",
+                    "format": "ipv6",
+                    "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$"
+                  }
+                ]
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "cityCode": {
+                    "type": "string",
+                    "enum": [
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45",
+                      "46",
+                      "47",
+                      "48",
+                      "49",
+                      "50",
+                      "51",
+                      "52",
+                      "53",
+                      "54",
+                      "55",
+                      "56",
+                      "57",
+                      "58",
+                      "59",
+                      "60",
+                      "61",
+                      "62",
+                      "63",
+                      "64",
+                      "65",
+                      "66",
+                      "67",
+                      "68",
+                      "69",
+                      "70",
+                      "71",
+                      "72",
+                      "73",
+                      "74",
+                      "75",
+                      "76",
+                      "77",
+                      "78",
+                      "79",
+                      "80",
+                      "81",
+                      "01",
+                      "02",
+                      "03",
+                      "04",
+                      "05",
+                      "06",
+                      "07",
+                      "08",
+                      "09"
+                    ]
+                  },
+                  "district": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "neighborhood": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "addressLine": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "cityCode",
+                  "district",
+                  "addressLine"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "firstName",
+              "lastName",
+              "email"
+            ]
+          },
+          "billingAddress": {
+            "type": "object",
+            "properties": {
+              "cityCode": {
+                "type": "string",
+                "enum": [
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17",
+                  "18",
+                  "19",
+                  "20",
+                  "21",
+                  "22",
+                  "23",
+                  "24",
+                  "25",
+                  "26",
+                  "27",
+                  "28",
+                  "29",
+                  "30",
+                  "31",
+                  "32",
+                  "33",
+                  "34",
+                  "35",
+                  "36",
+                  "37",
+                  "38",
+                  "39",
+                  "40",
+                  "41",
+                  "42",
+                  "43",
+                  "44",
+                  "45",
+                  "46",
+                  "47",
+                  "48",
+                  "49",
+                  "50",
+                  "51",
+                  "52",
+                  "53",
+                  "54",
+                  "55",
+                  "56",
+                  "57",
+                  "58",
+                  "59",
+                  "60",
+                  "61",
+                  "62",
+                  "63",
+                  "64",
+                  "65",
+                  "66",
+                  "67",
+                  "68",
+                  "69",
+                  "70",
+                  "71",
+                  "72",
+                  "73",
+                  "74",
+                  "75",
+                  "76",
+                  "77",
+                  "78",
+                  "79",
+                  "80",
+                  "81",
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09"
+                ]
+              },
+              "district": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "neighborhood": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "addressLine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "postalCode": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "cityCode",
+              "district",
+              "addressLine"
+            ]
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "price": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "TRY",
+                        "USD",
+                        "EUR"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "currency"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "category",
+                "price"
+              ]
+            }
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "callbackUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "orderId",
+          "amount",
+          "card",
+          "buyer",
+          "callbackUrl"
+        ]
+      },
+      "ThreeDSInitResult": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transactionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "html"
+                  },
+                  "html": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "type",
+                  "html"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "redirect"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "fields": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "url",
+                  "method",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "ThreeDSCallback": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "payload"
+        ]
+      },
+      "RefundRequest": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "transactionId"
+        ],
+        "description": "`amount` verilmezse tam iade yapılır; verilirse sağlayıcının `refund.partial` yeteneği gerekir."
+      },
+      "RefundResult": {
+        "type": "object",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transactionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "refundId",
+          "transactionId",
+          "amount",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "InstallmentQueryRequest": {
+        "type": "object",
+        "properties": {
+          "bin": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ]
+          }
+        },
+        "required": [
+          "bin",
+          "amount"
+        ]
+      },
+      "InstallmentQueryResult": {
+        "type": "object",
+        "properties": {
+          "bin": {
+            "type": "string",
+            "pattern": "^\\d{6,8}$"
+          },
+          "bankName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bankCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cardType": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "debit",
+              "prepaid"
+            ]
+          },
+          "cardScheme": {
+            "type": "string",
+            "enum": [
+              "visa",
+              "mastercard",
+              "amex",
+              "troy",
+              "other"
+            ]
+          },
+          "cardFamily": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commercial": {
+            "type": "boolean"
+          },
+          "options": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "installments": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                },
+                "installmentAmount": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "TRY",
+                        "USD",
+                        "EUR"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                },
+                "totalAmount": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "TRY",
+                        "USD",
+                        "EUR"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "installments",
+                "installmentAmount",
+                "totalAmount"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "bin",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "CreateShipmentRequest": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sender": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "cityCode": {
+                    "type": "string",
+                    "enum": [
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45",
+                      "46",
+                      "47",
+                      "48",
+                      "49",
+                      "50",
+                      "51",
+                      "52",
+                      "53",
+                      "54",
+                      "55",
+                      "56",
+                      "57",
+                      "58",
+                      "59",
+                      "60",
+                      "61",
+                      "62",
+                      "63",
+                      "64",
+                      "65",
+                      "66",
+                      "67",
+                      "68",
+                      "69",
+                      "70",
+                      "71",
+                      "72",
+                      "73",
+                      "74",
+                      "75",
+                      "76",
+                      "77",
+                      "78",
+                      "79",
+                      "80",
+                      "81",
+                      "01",
+                      "02",
+                      "03",
+                      "04",
+                      "05",
+                      "06",
+                      "07",
+                      "08",
+                      "09"
+                    ]
+                  },
+                  "district": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "neighborhood": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "addressLine": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "cityCode",
+                  "district",
+                  "addressLine"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "address"
+            ]
+          },
+          "recipient": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "cityCode": {
+                    "type": "string",
+                    "enum": [
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45",
+                      "46",
+                      "47",
+                      "48",
+                      "49",
+                      "50",
+                      "51",
+                      "52",
+                      "53",
+                      "54",
+                      "55",
+                      "56",
+                      "57",
+                      "58",
+                      "59",
+                      "60",
+                      "61",
+                      "62",
+                      "63",
+                      "64",
+                      "65",
+                      "66",
+                      "67",
+                      "68",
+                      "69",
+                      "70",
+                      "71",
+                      "72",
+                      "73",
+                      "74",
+                      "75",
+                      "76",
+                      "77",
+                      "78",
+                      "79",
+                      "80",
+                      "81",
+                      "01",
+                      "02",
+                      "03",
+                      "04",
+                      "05",
+                      "06",
+                      "07",
+                      "08",
+                      "09"
+                    ]
+                  },
+                  "district": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "neighborhood": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "addressLine": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "cityCode",
+                  "district",
+                  "addressLine"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "address"
+            ]
+          },
+          "pieceCount": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "desi": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000
+          },
+          "paymentType": {
+            "default": "sender",
+            "type": "string",
+            "enum": [
+              "sender",
+              "recipient"
+            ]
+          },
+          "cashOnDelivery": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "TRY",
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "currency"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "referenceId",
+          "recipient"
+        ]
+      },
+      "Shipment": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trackingNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "picked_up",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "returned",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "providerStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "referenceId",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ShipmentTracking": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trackingNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "picked_up",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "returned",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "providerStatus": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "picked_up",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "returned",
+                    "cancelled",
+                    "unknown"
+                  ]
+                },
+                "providerStatus": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "status",
+                "providerStatus",
+                "description",
+                "occurredAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "referenceId",
+          "status",
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_FAILED",
+                  "CONFIG_INVALID",
+                  "NETWORK_TIMEOUT",
+                  "NETWORK_CONNECTION_FAILED",
+                  "PROVIDER_UNAVAILABLE",
+                  "PROVIDER_AUTHENTICATION_FAILED",
+                  "PROVIDER_CAPABILITY_NOT_SUPPORTED",
+                  "PROVIDER_UNEXPECTED_RESPONSE",
+                  "PAYMENT_CARD_DECLINED",
+                  "PAYMENT_INSUFFICIENT_FUNDS",
+                  "PAYMENT_CARD_EXPIRED",
+                  "PAYMENT_INVALID_CARD",
+                  "PAYMENT_THREEDS_FAILED",
+                  "PAYMENT_FRAUD_SUSPECTED",
+                  "PAYMENT_REFUND_FAILED",
+                  "PAYMENT_INSTALLMENT_NOT_AVAILABLE",
+                  "WEBHOOK_SIGNATURE_INVALID",
+                  "CARGO_ADDRESS_INVALID",
+                  "CARGO_SHIPMENT_NOT_FOUND",
+                  "CARGO_CANCELLATION_NOT_ALLOWED",
+                  "SERVER_UNAUTHORIZED",
+                  "SERVER_NOT_FOUND",
+                  "SERVER_MALFORMED_REQUEST",
+                  "SERVER_PAYLOAD_TOO_LARGE",
+                  "SERVER_INTERNAL_ERROR",
+                  "IDEMPOTENCY_KEY_CONFLICT",
+                  "IDEMPOTENCY_REQUEST_IN_PROGRESS"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "validation",
+                  "payment",
+                  "cargo",
+                  "provider",
+                  "network",
+                  "config",
+                  "server"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "userMessage": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "provider": {
+                "type": "string"
+              },
+              "providerCode": {
+                "type": "string"
+              },
+              "providerMessage": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "code",
+              "category",
+              "message",
+              "userMessage",
+              "retryable"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Ready": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "draining"
+            ]
+          },
+          "providers": {
+            "type": "object",
+            "properties": {
+              "payment": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cargo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "payment",
+              "cargo"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "providers"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

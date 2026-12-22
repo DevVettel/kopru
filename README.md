@@ -71,7 +71,7 @@ Köprü'de öncelik geliştirici deneyimidir (DX).
 | [`@kopru/yurtici`](./packages/cargo-yurtici)   | `0.1.0` yayımlandı     | Yurtiçi Kargo sağlayıcısı                                                              |
 | [`@kopru/paytr`](./packages/payment-paytr)     | Geliştiriliyor (Faz 2) | PayTR ödeme sağlayıcısı (Direkt API)                                                   |
 | [`@kopru/aras`](./packages/cargo-aras)         | Geliştiriliyor (Faz 2) | Aras Kargo sağlayıcısı                                                                 |
-| `@kopru/server`                                | Planlandı (Faz 2)      | Standart JSON/REST ara katmanı                                                         |
+| [`@kopru/server`](./packages/server)           | Geliştiriliyor (Faz 2) | JSON/REST sunucusu: OpenAPI 3.1, Idempotency-Key, sağlayıcı bildirimleri, Docker imajı |
 
 ## Kullanım
 
