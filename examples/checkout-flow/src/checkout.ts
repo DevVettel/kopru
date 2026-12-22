@@ -10,7 +10,7 @@ import {
   type Shipment,
   type ShipmentTracking,
 } from '@kopru/core';
-import { submitThreeDSForm } from './browser.ts';
+import { followThreeDS } from './browser.ts';
 import { startCallbackServer } from './callback-server.ts';
 import type { Clients } from './clients.ts';
 import { SAMPLE_BUYER, createOrder, type Order } from './order.ts';
@@ -65,7 +65,7 @@ async function payWithThreeDS(
       callbackUrl: callback.url,
     });
     if (!init.ok) return init;
-    await submitThreeDSForm(init.value.action);
+    await followThreeDS(init.value.action);
   } finally {
     await callback.stop();
   }
@@ -75,6 +75,20 @@ async function payWithThreeDS(
     throw new Error(`Payment ${outcome.value.transactionId} does not match order ${order.id}`);
   }
   return outcome;
+}
+
+/**
+ * İlk ödeme denemesi. Sağlayıcı non-3DS tahsilatı destekliyorsa onu, desteklemiyorsa
+ * (örn. PayTR) 3D Secure'u kullanır; iş mantığı sağlayıcının adını bilmez.
+ */
+function attemptPayment(
+  clients: Clients,
+  order: Order,
+  card: Card,
+): Promise<Result<ChargeResult, KopruError>> {
+  return clients.payments.supports('charge')
+    ? clients.payments.charge(chargeRequest(order, card))
+    : payWithThreeDS(clients, order, card);
 }
 
 /** Tahsilatın gerçekten bu siparişe ve bu tutara ait olduğunu doğrular. */
@@ -100,7 +114,7 @@ export async function runCheckout(
   const price = `${toDecimalString(order.amount)} ${order.amount.currency}`;
   log(`1. Sipariş ${order.id} oluşturuldu (${price})`);
 
-  const declined = await payments.charge(chargeRequest(order, input.declinedCard));
+  const declined = await attemptPayment(clients, order, input.declinedCard);
   if (declined.ok) throw new Error('The declined test card was unexpectedly charged');
   if (declined.error.category !== 'payment') return declined;
   log(`2. İlk kart reddedildi: ${declined.error.code} → "${declined.error.userMessage}"`);

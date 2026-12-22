@@ -16,9 +16,11 @@
     "clean": "rm -rf coverage .turbo"
   },
   "dependencies": {
+    "@kopru/aras": "workspace:*",
     "@kopru/core": "workspace:*",
     "@kopru/iyzico": "workspace:*",
     "@kopru/mock-server": "workspace:*",
+    "@kopru/paytr": "workspace:*",
     "@kopru/yurtici": "workspace:*"
   },
   "devDependencies": {
