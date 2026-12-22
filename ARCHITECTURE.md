@@ -34,7 +34,9 @@ kopru/
 │   ├── eslint-config/         # Paylaşılan lint kuralları
 │   ├── tsup-config/           # Paylaşılan build ayarları (ESM + CJS + .d.ts)
 │   └── package-smoke/         # Yayın öncesi paket duman testi (tarball → boş proje)
-├── examples/                  # Örnek uygulamalar
+├── examples/
+│   ├── checkout-flow/         # Paket olarak kullanım: sağlayıcısı seçilebilir alışveriş akışı
+│   └── rest-client/           # REST API kullanımı: curl ve fetch istemcisi
 ├── docs/                      # Ek dokümanlar, ADR'ler
 ├── pnpm-workspace.yaml
 ├── package.json
@@ -325,6 +327,7 @@ HTTP durum kodu önce koda özgü tablodan (`CODE_HTTP_STATUS`), yoksa kategorid
 - **Hono** üzerine kurulur ([ADR-0007](./docs/adr/0007-server-hono.md)).
 - Endpoint'ler alan bazlıdır: `POST /v1/payments/charge`, `POST /v1/cargo/shipments`, `GET /v1/cargo/shipments/:id/tracking`.
 - İstek/yanıt şemaları core'daki Zod şemalarının aynısıdır; OpenAPI 3.1 dokümanı bu şemalardan Zod 4'ün `z.toJSONSchema()` fonksiyonuyla üretilir ([ADR-0008](./docs/adr/0008-openapi-from-zod.md)).
+- Kullanım rehberleri: [REST sunucusu](./docs/guides/rest-server.md), [webhook](./docs/guides/webhooks.md).
 - Idempotency-Key başlığı desteklenir; kayıtlar enjekte edilen bir `IdempotencyStore`'da tutulur, varsayılanı bellek içidir ([ADR-0009](./docs/adr/0009-idempotency-store.md)).
 - Sunucuya erişim Bearer API anahtarıyla korunur; anahtar tanımlanmadan sunucu başlamaz. Sağlayıcı bildirim uçları (`/v1/payments/notifications/:provider`) API anahtarı yerine sağlayıcı imzasıyla korunur ve sağlayıcının belirlediği `acknowledgement` yanıtını döner.
 - Sağlayıcı kimlik bilgileri ortam değişkenleri veya `kopru.config.json` ile sağlanır, Zod ile doğrulanır ve asla loglanmaz.

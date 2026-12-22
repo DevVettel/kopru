@@ -41,13 +41,14 @@ const cargo = createCargoClient({
 await server.stop();
 ```
 
-| Sağlayıcı | Kimlik bilgisi sabitleri                                              | Değerleri                                                     |
-| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| iyzico    | `IYZICO_MOCK_API_KEY`, `IYZICO_MOCK_SECRET_KEY`                       | `sandbox-kopru-mock-api-key`, `sandbox-kopru-mock-secret-key` |
-| Yurtiçi   | `YURTICI_MOCK_USERNAME`, `YURTICI_MOCK_PASSWORD`                      | `KOPRU_MOCK`, `kopru-mock-password`                           |
-| Aras      | `ARAS_MOCK_USERNAME`, `ARAS_MOCK_PASSWORD`, `ARAS_MOCK_CUSTOMER_CODE` | `KOPRU_MOCK`, `kopru-mock-password`, `1000001`                |
+| Sağlayıcı | Kimlik bilgisi sabitleri                                                        | Değerleri                                                       |
+| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| iyzico    | `IYZICO_MOCK_API_KEY`, `IYZICO_MOCK_SECRET_KEY`                                 | `sandbox-kopru-mock-api-key`, `sandbox-kopru-mock-secret-key`   |
+| PayTR     | `PAYTR_MOCK_MERCHANT_ID`, `PAYTR_MOCK_MERCHANT_KEY`, `PAYTR_MOCK_MERCHANT_SALT` | `100001`, `kopru-mock-merchant-key`, `kopru-mock-merchant-salt` |
+| Yurtiçi   | `YURTICI_MOCK_USERNAME`, `YURTICI_MOCK_PASSWORD`                                | `KOPRU_MOCK`, `kopru-mock-password`                             |
+| Aras      | `ARAS_MOCK_USERNAME`, `ARAS_MOCK_PASSWORD`, `ARAS_MOCK_CUSTOMER_CODE`           | `KOPRU_MOCK`, `kopru-mock-password`, `1000001`                  |
 
-Ayrı bir süreçte çalıştırmak isterseniz CLI'ı kullanın: `kopru-mock --port 4010`. Bu durumda kök adresler `http://127.0.0.1:4010/iyzico`, `http://127.0.0.1:4010/yurtici` ve `http://127.0.0.1:4010/aras` olur.
+Ayrı bir süreçte çalıştırmak isterseniz CLI'ı kullanın: `kopru-mock --port 4010`. Bu durumda kök adresler `http://127.0.0.1:4010/iyzico`, `http://127.0.0.1:4010/paytr`, `http://127.0.0.1:4010/yurtici` ve `http://127.0.0.1:4010/aras` olur.
 
 ### Vitest `globalSetup`
 
@@ -129,6 +130,21 @@ Bu kartlar non-3DS tahsilatta hemen, 3DS akışında `completeThreeDS` aşaması
 | `4000000000000002` (`IYZICO_MOCK_TIMEOUT_CARD`) | Yanıt 10 sn gecikir; `timeoutMs` daha kısaysa `NETWORK_TIMEOUT` |
 | Yanlış `apiKey` / `secretKey`                   | `PROVIDER_AUTHENTICATION_FAILED` (`1000`)                       |
 | Bilinmeyen `transactionId` ile iade             | `PAYMENT_REFUND_FAILED` (`5087`)                                |
+
+## PayTR test kartları
+
+PayTR'de ödeme yalnızca 3D Secure ile yapılır ve `orderId` sadece harf ve rakam içerebilir. Başarılı kartlar PayTR'nin resmî test kartlarıdır, hata kartları Köprü'ye özgüdür.
+
+| Kart                                              | `completeThreeDS`        | Bildirimdeki `failure.providerCode` |
+| ------------------------------------------------- | ------------------------ | ----------------------------------- |
+| `4355084355084358` (`PAYTR_MOCK_SUCCESS_CARD`)    | Başarılı                 | —                                   |
+| `5406675406675403` (`PAYTR_MOCK_COMMERCIAL_CARD`) | Başarılı (ticari kart)   | —                                   |
+| `9792030394440796` (`PAYTR_MOCK_DEBIT_CARD`)      | Başarılı (tek çekim)     | —                                   |
+| `4111110000000013`                                | `PAYMENT_THREEDS_FAILED` | `0` (yetersiz bakiye)               |
+| `4111110000000021`                                | `PAYMENT_THREEDS_FAILED` | `2` (kimlik doğrulama başarısız)    |
+| `4111110000000039`                                | `PAYMENT_THREEDS_FAILED` | `11` (güvenlik uyarısı)             |
+
+Ödeme formu tarayıcıdan PayTR'ye gider, ardından tarayıcı callback adresinize döner. Bu zinciri otomatik testte izleyen örnek: [`browser.ts`](../../examples/checkout-flow/src/browser.ts). Bildirimleri test etmek için [webhook rehberine](./webhooks.md#yerelde-test-etme) bakın.
 
 ## Yurtiçi test gönderileri
 
