@@ -5,14 +5,7 @@ import {
   type HttpClientOptions,
   type PaymentClient,
 } from '@kopru/core';
-import { iyzico } from '@kopru/iyzico';
-import {
-  IYZICO_MOCK_API_KEY,
-  IYZICO_MOCK_SECRET_KEY,
-  YURTICI_MOCK_PASSWORD,
-  YURTICI_MOCK_USERNAME,
-} from '@kopru/mock-server';
-import { yurtici } from '@kopru/yurtici';
+import { CARGO_CHOICES, PAYMENT_CHOICES, type CargoId, type PaymentId } from './providers.ts';
 
 /** Akışın kullandığı istemciler. İş mantığı sağlayıcıları değil, yalnızca bunları bilir. */
 export interface Clients {
@@ -20,29 +13,31 @@ export interface Clients {
   cargo: CargoClient;
 }
 
+/** Kullanılacak sağlayıcılar. */
+export interface ProviderSelection {
+  payment: PaymentId;
+  cargo: CargoId;
+}
+
 /**
- * Mock server'a yönlendirilmiş ödeme ve kargo istemcileri oluşturur. Gerçek ortama geçmek
- * için yalnızca bu dosyadaki kimlik bilgileri ve `baseUrl` değişir (örn. `sandbox: true`).
+ * Seçilen sağlayıcılarla, mock server'a yönlendirilmiş ödeme ve kargo istemcileri oluşturur.
  *
  * @param mockUrl - Mock server kök adresi
+ * @param selection - Ödeme ve kargo sağlayıcısı
  * @param http - HTTP seçenekleri (zaman aşımı, log kancaları)
  */
-export function createClients(mockUrl: string, http: HttpClientOptions = {}): Clients {
+export function createClients(
+  mockUrl: string,
+  selection: ProviderSelection,
+  http: HttpClientOptions = {},
+): Clients {
   return {
     payments: createPaymentClient({
-      provider: iyzico({
-        apiKey: IYZICO_MOCK_API_KEY,
-        secretKey: IYZICO_MOCK_SECRET_KEY,
-        baseUrl: `${mockUrl}/iyzico`,
-      }),
+      provider: PAYMENT_CHOICES[selection.payment].create(mockUrl),
       http,
     }),
     cargo: createCargoClient({
-      provider: yurtici({
-        username: YURTICI_MOCK_USERNAME,
-        password: YURTICI_MOCK_PASSWORD,
-        baseUrl: `${mockUrl}/yurtici`,
-      }),
+      provider: CARGO_CHOICES[selection.cargo].create(mockUrl),
       http,
     }),
   };

@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "example:checkout": "turbo run build --filter=@kopru/example-checkout-flow^... --output-logs=errors-only && pnpm --filter @kopru/example-checkout-flow start",
+    "example:rest": "turbo run build --filter=@kopru/example-rest-client^... --output-logs=errors-only && pnpm --filter @kopru/example-rest-client start",
     "smoke:packages": "turbo run build --filter=./packages/* --output-logs=errors-only && pnpm --filter @kopru/package-smoke smoke",
     "smoke:docker": "turbo run build --filter=@kopru/mock-server... --output-logs=errors-only && pnpm --filter @kopru/package-smoke smoke:docker",
     "changeset": "changeset",

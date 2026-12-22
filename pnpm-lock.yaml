@@ -32,6 +32,9 @@ importers:
 
   examples/checkout-flow:
     dependencies:
+      '@kopru/aras':
+        specifier: workspace:*
+        version: link:../../packages/cargo-aras
       '@kopru/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -41,9 +44,52 @@ importers:
       '@kopru/mock-server':
         specifier: workspace:*
         version: link:../../packages/mock-server
+      '@kopru/paytr':
+        specifier: workspace:*
+        version: link:../../packages/payment-paytr
       '@kopru/yurtici':
         specifier: workspace:*
         version: link:../../packages/cargo-yurtici
+    devDependencies:
+      '@kopru/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint-config
+      '@kopru/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/tsconfig
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.7)(esbuild@0.28.2)(yaml@2.9.1))
+
+  examples/rest-client:
+    dependencies:
+      '@kopru/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@kopru/iyzico':
+        specifier: workspace:*
+        version: link:../../packages/payment-iyzico
+      '@kopru/mock-server':
+        specifier: workspace:*
+        version: link:../../packages/mock-server
+      '@kopru/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      '@kopru/yurtici':
+        specifier: workspace:*
+        version: link:../../packages/cargo-yurtici
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@kopru/eslint-config':
         specifier: workspace:*

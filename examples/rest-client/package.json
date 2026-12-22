@@ -1,0 +1,35 @@
+{
+  "name": "@kopru/example-rest-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Köprü örneği: @kopru/server REST API'sine curl ve fetch tabanlı küçük bir istemciyle istek atma.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "serve": "node src/serve.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "clean": "rm -rf coverage .turbo"
+  },
+  "dependencies": {
+    "@kopru/core": "workspace:*",
+    "@kopru/iyzico": "workspace:*",
+    "@kopru/mock-server": "workspace:*",
+    "@kopru/server": "workspace:*",
+    "@kopru/yurtici": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@kopru/eslint-config": "workspace:*",
+    "@kopru/tsconfig": "workspace:*",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

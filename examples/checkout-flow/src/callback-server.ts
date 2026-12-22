@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 
-/** Callback'e gelen form alanlarını işleyen fonksiyon. */
+/** Callback'e gelen sorgu ve form alanlarını işleyen fonksiyon. */
 export type CallbackHandler = (payload: Record<string, string>) => Promise<{ status: number }>;
 
 /** Çalışan callback sunucusu. */
@@ -29,13 +29,19 @@ async function readBody(request: IncomingMessage): Promise<string | undefined> {
 /**
  * Mağazanın 3DS dönüş adresini sunan küçük bir HTTP sunucusu başlatır. Express, Fastify
  * veya Next.js kullanan bir uygulamada bunun yerini bir route alır.
+ *
+ * Hem GET hem POST kabul edilir: iyzico sonucu form-post eder, PayTR ise başarılı ödemede
+ * tarayıcıyı GET ile yönlendirir ve sipariş numarasını sorgu parametresinde taşır.
  */
 export async function startCallbackServer(handler: CallbackHandler): Promise<CallbackServer> {
   const handle = async (request: IncomingMessage): Promise<number> => {
-    if (request.method !== 'POST' || request.url !== CALLBACK_PATH) return 404;
+    const { pathname, searchParams } = new URL(request.url ?? '/', 'http://127.0.0.1');
+    if (pathname !== CALLBACK_PATH) return 404;
+    if (request.method !== 'GET' && request.method !== 'POST') return 405;
     const body = await readBody(request);
     if (body === undefined) return 413;
-    return (await handler(Object.fromEntries(new URLSearchParams(body)))).status;
+    const payload = Object.fromEntries([...searchParams, ...new URLSearchParams(body)]);
+    return (await handler(payload)).status;
   };
 
   const server = createServer((request, response) => {
