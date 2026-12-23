@@ -106,8 +106,9 @@ Bu bölüm depo yöneticileri içindir. Sürümler [Changesets](./.changeset/REA
 npm'e yayın, kalıcı bir token yerine [trusted publishing (OIDC)](https://docs.npmjs.com/trusted-publishers) ile yapılır. npm, 2FA'yı atlayan token'ların doğrudan yayın yetkisini 2027 başında kaldırıyor; depoda `NPM_TOKEN` tutulmaz.
 
 1. `pnpm version-packages` bekleyen changeset'leri tüketir, sürümleri yükseltir ve `CHANGELOG.md` dosyalarını yazar. Sonuç bir PR ile `main` dalına alınır.
-2. GitHub Actions'ta **Release** iş akışı önce `dry-run` işaretli olarak çalıştırılır. Deneme; testlere, örnek uygulamaya ve paket duman testine (`pnpm smoke:packages`) ek olarak `pnpm publish --dry-run` çıktısını da içerir.
+2. GitHub Actions'ta **Release** iş akışı önce `dry-run` işaretli olarak çalıştırılır. Deneme; testlere, örnek uygulamaya ve paket duman testine (`pnpm smoke:packages`) ek olarak Docker imajı duman testini (`pnpm smoke:docker`) ve `pnpm publish --dry-run` çıktısını da içerir.
 3. Deneme temizse iş akışı `main` dalında `dry-run` kapalı olarak yeniden başlatılır. Yayın, `npm` ortamındaki onaydan sonra yapılır ve sürüm etiketleri depoya gönderilir.
+4. npm yayını bitince aynı iş akışı `@kopru/server` imajını `ghcr.io/devvettel/kopru-server` adresine gönderir (`<sürüm>` ve `latest`). Sürüm etiketleri değişmez: `@kopru/server` sürümü yükselmediyse imaj yeniden gönderilmez. İmajdaki bir sağlayıcı düzeltmesinin imaja da girmesi için `@kopru/server`'a da bir changeset ekleyin.
 
 Ön koşullar: npm'de `@kopru` organizasyonunda yayın yetkisi, depoda `npm` adlı bir ortam (onaylayıcı tanımlı, yalnızca `main` dalı) ve her pakette tanımlı bir trusted publisher.
 
@@ -134,8 +135,13 @@ git switch main && git pull
 pnpm install --frozen-lockfile
 pnpm smoke:packages          # derler ve tarball'ları dener
 npm login                    # tarayıcıda 2FA ile
-pnpm changeset publish       # OTP sorulur; yayımlanmamış sürümleri yayımlar ve etiketler
+pnpm --filter @kopru/<paket> publish   # yalnızca yeni paket; 2FA istenir
+git tag "@kopru/<paket>@<sürüm>"
 git push origin --tags
 ```
 
-Ardından yeni paket için yukarıdaki trusted publisher ayarı yapılır. Sonraki sürümler Release iş akışıyla çıkar.
+Yerelde `pnpm changeset publish` çalıştırmayın: npm'de var olan paketlerin yeni sürümlerini de yerelden yayımlar. Ardından yeni paket için yukarıdaki trusted publisher ayarı yapılır ve aynı sürümdeki diğer paketler Release iş akışıyla çıkar. Yeni paket `@kopru/core`'un henüz yayımlanmamış bir sürümüne bağlıysa iş akışı bitene kadar kurulamaz; iki adımı ara vermeden yapın.
+
+### Docker imajının ilk yayını
+
+GHCR yeni bir paketi gizli oluşturur. İlk gönderimden sonra GitHub'da **Packages → kopru-server → Package settings → Change visibility** ile herkese açık yapılır.
