@@ -1,6 +1,6 @@
 {
   "name": "@kopru/yurtici",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü Yurtiçi Kargo sağlayıcısı: SOAP web servisi üzerinden gönderi oluşturma, iptal ve takip.",
   "keywords": [
     "kopru",

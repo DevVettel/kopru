@@ -1,5 +1,0 @@
----
-'@kopru/core': minor
----
-
-Add the `server` error category with `ServerError` and the REST layer codes `SERVER_UNAUTHORIZED`, `SERVER_NOT_FOUND`, `SERVER_MALFORMED_REQUEST`, `SERVER_PAYLOAD_TOO_LARGE`, `SERVER_INTERNAL_ERROR`, `IDEMPOTENCY_KEY_CONFLICT` and `IDEMPOTENCY_REQUEST_IN_PROGRESS`.

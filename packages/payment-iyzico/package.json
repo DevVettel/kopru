@@ -1,6 +1,6 @@
 {
   "name": "@kopru/iyzico",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü iyzico ödeme sağlayıcısı: non-3DS tahsilat, 3D Secure ve tam iade.",
   "keywords": [
     "kopru",

@@ -1,6 +1,6 @@
 {
   "name": "@kopru/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü JSON/REST sunucusu: ödeme ve kargo sağlayıcılarını dilden bağımsız bir HTTP API, OpenAPI 3.1 dokümanı ve Idempotency-Key desteğiyle sunar.",
   "keywords": [
     "kopru",

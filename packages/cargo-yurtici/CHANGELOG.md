@@ -1,5 +1,18 @@
 # @kopru/yurtici
 
+## 0.2.0
+
+### Minor Changes
+
+- ac1a33a: Use the shared `callSoapOperation` from `@kopru/core` for SOAP calls. Behavior is unchanged; `@kopru/core` `^0.2.0` is now required.
+
+### Patch Changes
+
+- Updated dependencies [4b11fd8]
+- Updated dependencies [0055b83]
+- Updated dependencies [ac1a33a]
+  - @kopru/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

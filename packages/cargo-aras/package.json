@@ -1,6 +1,6 @@
 {
   "name": "@kopru/aras",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü Aras Kargo sağlayıcısı: SOAP web servisi üzerinden sipariş oluşturma, iptal ve takip.",
   "keywords": [
     "kopru",
