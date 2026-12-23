@@ -10,11 +10,13 @@ pnpm example:rest
 
 ## Docker ile çalıştırma
 
-İmaj henüz bir kayıt defterinde (registry) yayımlanmadı; depo kökünden derlenir:
+İmaj `0.2.0` sürümünden itibaren GitHub Container Registry'de yayımlanır:
 
 ```bash
-docker build -f packages/server/Dockerfile -t kopru-server .
+docker pull ghcr.io/devvettel/kopru-server:0.2.0
 ```
+
+Üretimde `latest` yerine sürüm etiketi kullanın; sürüm etiketleri değişmez. Depodaki kodu denemek için imajı kendiniz derleyip aşağıdaki komutlarda onun adını verebilirsiniz: `docker build -f packages/server/Dockerfile -t kopru-server .`
 
 Gizli değerleri komut satırına yazmak yerine bir ortam dosyasında tutun ve dosyayı sürüm kontrolüne eklemeyin:
 
@@ -31,7 +33,7 @@ KOPRU_YURTICI_PASSWORD=...
 ```
 
 ```bash
-docker run --rm -p 127.0.0.1:3000:3000 --env-file kopru.env kopru-server
+docker run --rm -p 127.0.0.1:3000:3000 --env-file kopru.env ghcr.io/devvettel/kopru-server:0.2.0
 curl http://127.0.0.1:3000/ready
 # {"status":"ready","providers":{"payment":"iyzico","cargo":"yurtici"}}
 ```
@@ -63,7 +65,8 @@ Ayarlar ortam değişkenlerinden ve `kopru.config.json` dosyasından okunur, ort
 
 ```bash
 docker run --rm -p 127.0.0.1:3000:3000 --env-file kopru.env \
-  -v ./kopru.config.json:/app/kopru.config.json:ro kopru-server
+  -v ./kopru.config.json:/app/kopru.config.json:ro \
+  ghcr.io/devvettel/kopru-server:0.2.0
 ```
 
 Sağlayıcı değiştirmek için istemci kodunda değişiklik gerekmez. Yine de sağlayıcıların yetenekleri farklıdır: PayTR `charge` işlemini desteklemez ve `501 PROVIDER_CAPABILITY_NOT_SUPPORTED` döner, ödeme 3D Secure uçlarıyla alınır.
@@ -90,12 +93,12 @@ curl -X POST http://127.0.0.1:3000/v1/payments/refunds \
 3. Tarayıcı `callbackUrl` adresinize döndüğünde sorgu ve form alanlarını birleştirip `POST /v1/payments/3ds/complete` ucuna `{ "payload": { ... } }` olarak gönderin. Sonuç GET ile de POST ile de gelebilir.
 4. Dönen `orderId` ve `amount` değerlerini kendi sipariş kaydınızla karşılaştırın.
 
-> [!CAUTION]
-> `Idempotency-Key` ile gönderilen isteğin yanıtı kayıt süresi boyunca depoda tutulur. PayTR'de `3ds/init` yanıtı kart numarası ve CVV içerir, bu yüzden **PayTR ile 3DS başlatırken bu başlığı göndermeyin.** Başlatma tek başına para çekmez, tekrarlanması güvenlidir.
+> [!NOTE]
+> `3ds/init` yanıtı kart verisi taşıyabildiği için sunucu onu idempotency deposuna yazmaz ve bu uçta `Idempotency-Key` başlığını yok sayar. Başlatma tek başına para çekmez, tekrarlanması güvenlidir.
 
 ## Idempotency ve tekrar deneme
 
-Ağ hatasında isteğin sunucuya ulaşıp ulaşmadığı bilinemez. Yazma isteklerini `Idempotency-Key` ile gönderirseniz aynı isteği güvenle tekrarlayabilirsiniz.
+Ağ hatasında isteğin sunucuya ulaşıp ulaşmadığı bilinemez. `3ds/init` dışındaki yazma isteklerini `Idempotency-Key` ile gönderirseniz aynı isteği güvenle tekrarlayabilirsiniz.
 
 - Anahtarı **işlemden** türetin (örn. `S-1001-refund-1`) ve isteği göndermeden önce kaydedin. Her denemede rastgele anahtar üretmek korumayı ortadan kaldırır.
 - Aynı anahtarla gövdeyi değiştirmeyin; `422 IDEMPOTENCY_KEY_CONFLICT` alırsınız.
