@@ -43,7 +43,7 @@ Sunucu varsayılan olarak yalnızca `127.0.0.1` adresini dinler. Dışarıya aç
 | Yöntem   | Yol                                    | Açıklama                                  | Kimlik doğrulama | `Idempotency-Key` |
 | -------- | -------------------------------------- | ----------------------------------------- | ---------------- | ----------------- |
 | `POST`   | `/v1/payments/charge`                  | Karttan tek adımda tahsilat (Non-3DS)     | Bearer           | ✅                |
-| `POST`   | `/v1/payments/3ds/init`                | 3D Secure akışını başlatır                | Bearer           | ✅                |
+| `POST`   | `/v1/payments/3ds/init`                | 3D Secure akışını başlatır                | Bearer           | —                 |
 | `POST`   | `/v1/payments/3ds/complete`            | Banka callback verisiyle ödemeyi tamamlar | Bearer           | ✅                |
 | `POST`   | `/v1/payments/refunds`                 | Tam veya kısmi iade                       | Bearer           | ✅                |
 | `POST`   | `/v1/payments/installments/query`      | BIN ve tutara göre taksit seçenekleri     | Bearer           | —                 |
@@ -106,7 +106,7 @@ Anahtarlar bellekte yalnızca SHA-256 özeti olarak tutulur ve sabit zamanlı ka
 
 ## Idempotency-Key
 
-Yazma uçları `Idempotency-Key` başlığını kabul eder (1–255 karakter, boşluksuz yazdırılabilir ASCII). Ağ hatasından sonra isteği aynı anahtarla tekrar göndermek, işlemin iki kez yapılmasını önler:
+`3ds/init` dışındaki yazma uçları `Idempotency-Key` başlığını kabul eder (1–255 karakter, boşluksuz yazdırılabilir ASCII). Ağ hatasından sonra isteği aynı anahtarla tekrar göndermek, işlemin iki kez yapılmasını önler:
 
 | Durum                                  | Yanıt                                                             |
 | -------------------------------------- | ----------------------------------------------------------------- |
@@ -119,8 +119,8 @@ Anahtarlar API anahtarı ve uç bazında ayrıdır. Kayıtlar varsayılan olarak
 
 Varsayılan depo bellek içidir, bu yüzden tek bir sunucu örneği için uygundur. Birden çok örnek çalışıyorsa paylaşılan bir depo (örn. Redis) `IdempotencyStore` arayüzüyle uygulanıp `createServer({ idempotencyStore })` ile verilir. `begin` işlemi atomik olmalıdır ([ADR-0009](../../docs/adr/0009-idempotency-store.md)). Redis örneği ve tekrar deneme kuralları: [REST sunucusu rehberi](../../docs/guides/rest-server.md).
 
-> [!CAUTION]
-> PayTR'de `3ds/init` yanıtı kart verisi içerir ve `Idempotency-Key` gönderilirse kayıt süresi boyunca depoda tutulur. PayTR ile 3DS başlatırken bu başlığı göndermeyin.
+> [!NOTE]
+> `3ds/init` yanıtı kart verisi taşıyabilir (örn. PayTR). Bu yüzden depoya hiç yazılmaz ve bu uçta `Idempotency-Key` yok sayılır. Başlatma para çekmez, tekrarlanması güvenlidir.
 
 ## Sağlayıcı Bildirimleri (Webhook)
 
@@ -170,18 +170,18 @@ Sağlayıcı paketi `@kopru/<sağlayıcı>` adıyla dinamik olarak yüklenir. K�
 
 ## Docker
 
-İmaj depo kökünden derlenir. Yerleşik sağlayıcıların tümünü içerir ve root olmayan `node` kullanıcısıyla çalışır:
+İmaj `0.2.0` sürümünden itibaren GitHub Container Registry'de `linux/amd64` ve `linux/arm64` için yayımlanır. Yerleşik sağlayıcıların tümünü içerir ve root olmayan `node` kullanıcısıyla çalışır:
 
 ```bash
-docker build -f packages/server/Dockerfile -t kopru-server .
-
 docker run --rm -p 3000:3000 \
   -e KOPRU_SERVER_API_KEYS=... \
   -e KOPRU_CARGO_PROVIDER=yurtici \
   -e KOPRU_YURTICI_USERNAME=... \
   -e KOPRU_YURTICI_PASSWORD=... \
-  kopru-server
+  ghcr.io/devvettel/kopru-server:0.2.0
 ```
+
+Etiket `@kopru/server` sürümüdür ve yayımlandıktan sonra değişmez; `latest` son sürümü gösterir. İmajı depo kökünden kendiniz de derleyebilirsiniz: `docker build -f packages/server/Dockerfile -t kopru-server .`
 
 İmaj `0.0.0.0:3000` adresini dinler ve `/health` ucuyla `HEALTHCHECK` tanımlar. `SIGTERM` geldiğinde düzgün kapanır: `/ready` `503` dönmeye başlar, açık istekler tamamlanır. Konfigürasyon dosyası `/app/kopru.config.json` yoluna bağlanabilir (`-v ./kopru.config.json:/app/kopru.config.json:ro`).
 

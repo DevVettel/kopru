@@ -196,12 +196,13 @@ M8, M9, M10 ve M11 birbirinden bağımsızdır ve M7'den sonra paralel yürütü
 | M12.6 | Changesets ile `0.2.0`, `release.yml` ile OIDC yayını; Docker imajının GHCR'ye gönderilmesi                 | Yayın kullanıcı onayıyla                                              |
 | M12.7 | ROADMAP'te Faz 2'nin tamamlandı olarak işaretlenmesi                                                        |                                                                       |
 
-**Durum (2026-12-22):** M12.1–M12.4 tamamlandı; M12.5–M12.7 (yayın) kullanıcı onayı bekliyor. Notlar:
+**Durum (2026-12-23):** M12.1–M12.4 ve yayın hazırlığı tamamlandı; M12.5–M12.7 (yayın) kullanıcı onayı bekliyor. Notlar:
 
 - **M12.1:** `pnpm example:checkout --payment paytr --cargo aras`. İş mantığı sağlayıcı adını bilmez; PayTR'nin `charge` desteklememesi `supports('charge')` ile ele alınır. Dört kombinasyon da test edilir.
 - **M12.2:** `pnpm example:rest`; `curl.sh` de testlerde çalıştırılır. İstemci yalnızca yanıt alınamadığında veya `IDEMPOTENCY_REQUEST_IN_PROGRESS` geldiğinde aynı anahtarla tekrar dener.
 - **M12.3:** Rehberde Redis tabanlı `IdempotencyStore` örneği vardır. Mock rehberine eksik olan PayTR bölümü eklendi.
-- **Açık konu:** PayTR `3ds/init` yanıtı kart verisi içerir; `Idempotency-Key` ile gönderilirse idempotency deposunda TTL boyunca kalır. Şimdilik rehberde ve server README'sinde uyarı var; `0.2.0` öncesinde sunucunun bu yanıtı kaydetmemesi değerlendirilmelidir.
+- **Kart verisi (çözüldü):** PayTR `3ds/init` yanıtı kart verisi içerir ve `Idempotency-Key` ile gönderildiğinde depoda kalıyordu. Artık `3ds/init` hiçbir sağlayıcıda kaydedilmez, bu uçta başlık yok sayılır (ADR-0009).
+- **Yayın hazırlığı:** `release.yml` npm yayınından sonra imajı `amd64` ve `arm64` için GHCR'ye gönderir. `@kopru/yurtici` changeset'i minor yapıldı; `changeset version` denemesinde yedi paketin tümü `0.2.0` olur. `pnpm smoke:docker` artık tamamlanma kriterindeki akışın tamamını (tahsilat, tekrar, 3DS, iade, gönderi, takip, iptal) dener.
 
 > **Not (M12.5):** `@kopru/paytr`, `@kopru/aras` ve `@kopru/server` npm'de henüz yoktur. Trusted publishing paketin var olmasını gerektirdiği için bu paketlerin ilk yayını Faz 1'deki gibi yerelden 2FA ile yapılır, ardından trusted publisher tanımlanır.
 
