@@ -4,7 +4,9 @@
  *
  * Denetlenenler:
  * - İmajın derlenmesi ve root olmayan kullanıcıyla çalışması
- * - `/health`, `/ready`, kimlik doğrulama, ödeme (iyzico) ve kargo (Yurtiçi) uçları
+ * - `/health`, `/ready` ve kimlik doğrulama
+ * - Ödeme (iyzico): tahsilat, `Idempotency-Key` ile tekrar, 3DS başlatma/tamamlama, iade
+ * - Kargo (Yurtiçi): gönderi oluşturma, takip, iptal
  * - Loglarda API anahtarı, sağlayıcı sırları, kart numarası ve TCKN olmaması
  * - `SIGTERM` ile düzgün kapanış (çıkış kodu 0)
  *
@@ -52,6 +54,23 @@ function step(message: string): void {
 function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
   console.log(`  ${message}: ok`);
+}
+
+/** JSON nesnesi olan bir yanıtı okur. */
+async function readObject(response: Response): Promise<Record<string, unknown>> {
+  const value: unknown = await response.json();
+  if (typeof value !== 'object' || value === null) throw new Error('Expected a JSON object');
+  return { ...value };
+}
+
+/** 3DS HTML formundaki gizli alanları okur (tarayıcının yerine geçer). */
+function formFields(html: string): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const match of html.matchAll(/name="([^"]+)" value="([^"]*)"/g)) {
+    const [, name, value] = match;
+    if (name !== undefined && value !== undefined) fields[name] = value;
+  }
+  return fields;
 }
 
 /** Sunucu `/health` yanıtı verene kadar bekler. */
@@ -156,39 +175,110 @@ async function main(): Promise<void> {
     );
     check(unauthorized.status === 401, 'request without an API key gets 401');
 
-    const auth = { Authorization: `Bearer ${API_KEY}` };
-    const tracking = await fetch(
-      `${url}/v1/cargo/shipments/${YURTICI_MOCK_DELIVERED_KEY}/tracking`,
-      {
-        headers: auth,
+    const call = (
+      method: 'GET' | 'POST' | 'DELETE',
+      path: string,
+      body?: unknown,
+      idempotencyKey?: string,
+    ): Promise<Response> =>
+      fetch(`${url}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    const address = { cityCode: '06', district: 'Cankaya', addressLine: 'Ornek Caddesi No: 1' };
+    const paymentBody = (orderId: string): Record<string, unknown> => ({
+      orderId,
+      amount: { value: 1_050, currency: 'TRY' },
+      card: {
+        holderName: 'Ada Yilmaz',
+        number: IYZICO_MOCK_SUCCESS_CARD,
+        expiry: '12/30',
+        cvc: '123',
       },
-    );
-    check(tracking.status === 200, 'GET tracking (Yurtiçi mock)');
-
-    const charge = await fetch(`${url}/v1/payments/charge`, {
-      method: 'POST',
-      headers: { ...auth, 'Content-Type': 'application/json', 'Idempotency-Key': 'docker-smoke-1' },
-      body: JSON.stringify({
-        orderId: 'DOCKER-SMOKE-1',
-        amount: { value: 1_050, currency: 'TRY' },
-        card: {
-          holderName: 'Ada Yilmaz',
-          number: IYZICO_MOCK_SUCCESS_CARD,
-          expiry: '12/30',
-          cvc: '123',
-        },
-        buyer: {
-          id: 'SMOKE-BUYER',
-          firstName: 'Ada',
-          lastName: 'Yilmaz',
-          email: 'ada@example.com',
-          identityNumber: IDENTITY_NUMBER,
-          ip: '127.0.0.1',
-          address: { cityCode: '06', district: 'Cankaya', addressLine: 'Ornek Caddesi No: 1' },
-        },
-      }),
+      buyer: {
+        id: 'SMOKE-BUYER',
+        firstName: 'Ada',
+        lastName: 'Yilmaz',
+        email: 'ada@example.com',
+        identityNumber: IDENTITY_NUMBER,
+        ip: '127.0.0.1',
+        address,
+      },
     });
-    check(charge.status === 200, 'POST charge (iyzico mock)');
+
+    step('Payments (iyzico mock)');
+    const chargeBody = paymentBody('DOCKER-SMOKE-1');
+    const charge = await call('POST', '/v1/payments/charge', chargeBody, 'smoke-charge');
+    check(charge.status === 200, 'POST charge');
+    const charged = await readObject(charge);
+
+    const replay = await call('POST', '/v1/payments/charge', chargeBody, 'smoke-charge');
+    const replayed = await readObject(replay);
+    check(
+      replay.headers.get('Idempotent-Replayed') === 'true' &&
+        replayed.transactionId === charged.transactionId,
+      'same Idempotency-Key replays the stored response',
+    );
+
+    const init = await call('POST', '/v1/payments/3ds/init', {
+      ...paymentBody('DOCKER-SMOKE-2'),
+      callbackUrl: 'https://shop.example/3ds',
+    });
+    check(init.status === 200, 'POST 3ds/init');
+    const { action } = await readObject(init);
+    if (
+      typeof action !== 'object' ||
+      action === null ||
+      !('html' in action) ||
+      typeof action.html !== 'string'
+    ) {
+      throw new Error('3ds/init did not return an HTML action');
+    }
+    const complete = await call('POST', '/v1/payments/3ds/complete', {
+      payload: formFields(action.html),
+    });
+    check(
+      complete.status === 200 && (await readObject(complete)).orderId === 'DOCKER-SMOKE-2',
+      'POST 3ds/complete',
+    );
+
+    const refund = await call(
+      'POST',
+      '/v1/payments/refunds',
+      { transactionId: charged.transactionId },
+      'smoke-refund',
+    );
+    check(refund.status === 200, 'POST refunds');
+
+    step('Cargo (Yurtiçi mock)');
+    const shipment = await call(
+      'POST',
+      '/v1/cargo/shipments',
+      {
+        referenceId: 'DOCKER-SMOKE-1',
+        recipient: { name: 'Ada Yilmaz', phone: '0532 000 00 00', address },
+        desi: 2,
+      },
+      'smoke-shipment',
+    );
+    check(shipment.status === 201, 'POST shipments');
+    const created = await call('GET', '/v1/cargo/shipments/DOCKER-SMOKE-1/tracking');
+    check(created.status === 200, 'GET tracking (new shipment)');
+    const delivered = await call(
+      'GET',
+      `/v1/cargo/shipments/${YURTICI_MOCK_DELIVERED_KEY}/tracking`,
+    );
+    check(
+      delivered.status === 200 && (await readObject(delivered)).status === 'delivered',
+      'GET tracking (delivered shipment)',
+    );
+    const cancelled = await call('DELETE', '/v1/cargo/shipments/DOCKER-SMOKE-1');
+    check(cancelled.status === 200, 'DELETE shipment');
 
     step('Stopping the container (SIGTERM)');
     docker(['stop', '--time', '15', container]);

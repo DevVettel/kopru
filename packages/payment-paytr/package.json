@@ -1,6 +1,6 @@
 {
   "name": "@kopru/paytr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü PayTR ödeme sağlayıcısı: Direkt API ile 3D Secure, tam/kısmi iade, BIN bazlı taksit sorgusu ve bildirim doğrulaması.",
   "keywords": [
     "kopru",

@@ -1,11 +1,11 @@
 name: Release
 
-# Yayın yalnızca elle başlatılır. `dry-run` işaretliyken (varsayılan) npm'e hiçbir şey gönderilmez.
+# Yayın yalnızca elle başlatılır. `dry-run` işaretliyken (varsayılan) npm'e ve GHCR'ye hiçbir şey gönderilmez.
 on:
   workflow_dispatch:
     inputs:
       dry-run:
-        description: Yalnızca dene, npm'e yayımlama
+        description: Yalnızca dene, npm'e ve GHCR'ye yayımlama
         type: boolean
         default: true
 
@@ -41,6 +41,7 @@ jobs:
       - run: pnpm example:checkout
       - run: pnpm example:rest
       - run: pnpm --filter @kopru/package-smoke smoke
+      - run: pnpm --filter @kopru/package-smoke smoke:docker
       - run: pnpm -r publish --dry-run --no-git-checks
 
   publish:
@@ -77,3 +78,58 @@ jobs:
       - run: pnpm build
       - run: pnpm changeset publish
       - run: git push origin --tags
+
+  docker:
+    name: Docker image
+    # npm yayını başarısızsa imaj gönderilmez. Bu iş tek başına yeniden çalıştırılabilir.
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # ghcr.io
+    env:
+      IMAGE: ghcr.io/devvettel/kopru-server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Sürüm etiketleri değişmez: @kopru/server sürümü yükselmediyse imaj yeniden gönderilmez.
+      - name: Resolve image version
+        id: image
+        run: |
+          version="$(node -p 'require("./packages/server/package.json").version')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if output="$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1)"; then
+            echo "::notice::$IMAGE:$version already exists; skipping"
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          # Paket hiç yokken GHCR 403 dönebilir. Gerçek bir yetki sorununda gönderim adımı da
+          # reddedilir, bu yüzden var olan bir etiketin üzerine yazılamaz.
+          elif grep -qiE 'not found|manifest unknown|name unknown|denied|forbidden' <<< "$output"; then
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          else
+            echo "$output"
+            echo "::error::Could not check whether $IMAGE:$version exists"
+            exit 1
+          fi
+      - if: steps.image.outputs.exists == 'false'
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - if: steps.image.outputs.exists == 'false'
+        uses: docker/setup-buildx-action@v4
+      - if: steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: packages/server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.image.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}

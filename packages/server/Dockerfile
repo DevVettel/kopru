@@ -13,7 +13,9 @@ ARG NODE_VERSION=22
 # ---------------------------------------------------------------------------
 # 1. Derleme: bağımlılıkları kur, paketleri derle, tarball'ları üret
 # ---------------------------------------------------------------------------
-FROM node:${NODE_VERSION}-slim AS build
+# Tarball'lar yalnızca JavaScript içerir; çok platformlu derlemede bu aşama öykünme (QEMU)
+# olmadan, derleyen makinenin mimarisinde bir kez çalışır.
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-slim AS build
 WORKDIR /repo
 RUN corepack enable
 
@@ -44,6 +46,11 @@ RUN node -e ' \
 # 2. Çalışma: yalnızca üretim bağımlılıkları, root olmayan kullanıcı
 # ---------------------------------------------------------------------------
 FROM node:${NODE_VERSION}-slim AS runtime
+# `source`, GHCR'deki paketi depoya bağlar.
+LABEL org.opencontainers.image.source="https://github.com/DevVettel/kopru" \
+      org.opencontainers.image.title="kopru-server" \
+      org.opencontainers.image.description="Köprü JSON/REST sunucusu" \
+      org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 
 COPY --from=build /tarballs/package.json ./package.json

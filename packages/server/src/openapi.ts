@@ -93,6 +93,7 @@ const RESPONSE_HEADERS: JsonObject = {
 interface OperationSpec {
   operationId: string;
   summary: string;
+  description?: string;
   tag: 'payments' | 'cargo';
   request?: string;
   response: string;
@@ -119,6 +120,7 @@ function operation(spec: OperationSpec): JsonObject {
   return {
     operationId: spec.operationId,
     summary: spec.summary,
+    ...(spec.description === undefined ? {} : { description: spec.description }),
     tags: [spec.tag],
     ...(parameters.length > 0 ? { parameters } : {}),
     ...(spec.request === undefined
@@ -171,10 +173,11 @@ export function buildOpenApiDocument(): JsonObject {
         post: operation({
           operationId: 'initThreeDS',
           summary: '3D Secure akışını başlatır',
+          description:
+            'Yanıttaki form alanları kart verisi taşıyabilir; loglanmamalı ve saklanmamalıdır. Bu yüzden `Idempotency-Key` desteklenmez, gönderilirse yok sayılır. Başlatma para çekmez, tekrarlanması güvenlidir.',
           tag: 'payments',
           request: 'ThreeDSInitRequest',
           response: 'ThreeDSInitResult',
-          idempotent: true,
         }),
       },
       [PAYMENT_PATHS.threeDSComplete]: {

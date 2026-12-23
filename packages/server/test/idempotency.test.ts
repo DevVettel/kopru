@@ -9,9 +9,11 @@ import {
   API_KEY,
   chargeBody,
   jsonRequest,
+  providers,
   readJson,
   shipmentBody,
   testServer,
+  threeDSBody,
 } from './fixtures.js';
 
 /** iyzico mock'unda yetersiz bakiye ile reddedilen kart. */
@@ -201,6 +203,37 @@ describe('Idempotency-Key (uçtan uca)', () => {
     const again = await jsonRequest(app, 'POST', '/v1/payments/installments/query', query, headers);
     expect(again.status).toBe(200);
     expect(again.headers.get('Idempotent-Replayed')).toBeNull();
+  });
+
+  it('kart verisi taşıyabilen 3ds/init yanıtını depoya hiç yazmaz (PayTR)', async () => {
+    const memory = createMemoryIdempotencyStore();
+    const calls: string[] = [];
+    const store: IdempotencyStore = {
+      begin: (...args) => {
+        calls.push('begin');
+        return memory.begin(...args);
+      },
+      complete: (...args) => {
+        calls.push('complete');
+        return memory.complete(...args);
+      },
+      release: (...args) => {
+        calls.push('release');
+        return memory.release(...args);
+      },
+    };
+    const app = testServer({ payment: providers.paytr(), idempotencyStore: store });
+    const headers = { 'Idempotency-Key': 'three-ds-init-1' };
+    const body = threeDSBody('ORDER3DS1');
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await jsonRequest(app, 'POST', '/v1/payments/3ds/init', body, headers);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Idempotent-Replayed')).toBeNull();
+      // Yanıtın kart numarasını gerçekten taşıdığı da denetlenir; aksi halde test anlamsız olur.
+      expect(await response.text()).toContain(body.card.number);
+    }
+    expect(calls).toEqual([]);
   });
 
   it('beklenmeyen istisnada kilidi bırakır; anahtar yeniden kullanılabilir', async () => {

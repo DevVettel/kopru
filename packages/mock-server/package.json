@@ -1,6 +1,6 @@
 {
   "name": "@kopru/mock-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Köprü sağlayıcı taklit sunucusu: deterministik senaryolarla entegrasyon testleri için Hono tabanlı mock server.",
   "keywords": [
     "kopru",

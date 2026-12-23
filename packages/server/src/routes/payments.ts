@@ -38,7 +38,12 @@ export function paymentOperations(
       },
     },
     threeDSInit: {
-      ...write,
+      // Yanıt, tarayıcının sağlayıcıya göndereceği formu ve onunla kart verisini taşıyabilir
+      // (örn. PayTR); depoya yazılmaması için idempotency kaydı tutulmaz (ADR-0009).
+      // Başlatma para çekmez, tekrarlanması güvenlidir.
+      hasBody: true,
+      idempotent: false,
+      successStatus: 200,
       run: async ({ body }) => {
         const input = validate(ThreeDSInitRequestSchema, body);
         return input.ok ? payments.initThreeDS(input.value) : input;

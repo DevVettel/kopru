@@ -1,5 +1,13 @@
 # @kopru/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 4b11fd8: Add BIN-based installment queries (`queryInstallments`, `installments.query` capability) and signature-verified parsing of provider notifications (`parseNotification`, `notifications` capability). New error codes: `PAYMENT_INSTALLMENT_NOT_AVAILABLE`, `WEBHOOK_SIGNATURE_INVALID`. New helper: `verifyHmacSignature`. The contract test suite now covers partial refunds, installment queries and notifications.
+- 0055b83: Add the `server` error category with `ServerError` and the REST layer codes `SERVER_UNAUTHORIZED`, `SERVER_NOT_FOUND`, `SERVER_MALFORMED_REQUEST`, `SERVER_PAYLOAD_TOO_LARGE`, `SERVER_INTERNAL_ERROR`, `IDEMPOTENCY_KEY_CONFLICT` and `IDEMPOTENCY_REQUEST_IN_PROGRESS`.
+- ac1a33a: Add `callSoapOperation`, the shared SOAP transport for providers: it posts the envelope through the provider context, maps SOAP faults and non-XML 5xx responses to provider errors, and validates the response element with a Zod schema.
+
 ## 0.1.0
 
 ### Minor Changes
