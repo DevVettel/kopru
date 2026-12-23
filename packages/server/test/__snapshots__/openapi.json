@@ -105,22 +105,9 @@
       "post": {
         "operationId": "initThreeDS",
         "summary": "3D Secure akışını başlatır",
+        "description": "Yanıttaki form alanları kart verisi taşıyabilir; loglanmamalı ve saklanmamalıdır. Bu yüzden `Idempotency-Key` desteklenmez, gönderilirse yok sayılır. Başlatma para çekmez, tekrarlanması güvenlidir.",
         "tags": [
           "payments"
-        ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "description": "Tekrarlanan isteğin işlemi ikinci kez yapmasını önler. Aynı anahtar ve aynı istek kayıtlı yanıtı döner; farklı istek 422 (IDEMPOTENCY_KEY_CONFLICT), ilk istek sürerken 409 (IDEMPOTENCY_REQUEST_IN_PROGRESS).",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255,
-              "pattern": "^[\\x21-\\x7E]+$"
-            }
-          }
         ],
         "requestBody": {
           "required": true,
@@ -140,15 +127,6 @@
                 "description": "İsteğin kimliği; hata zarfındaki `requestId` ile aynıdır.",
                 "schema": {
                   "type": "string"
-                }
-              },
-              "Idempotent-Replayed": {
-                "description": "Yanıt idempotency kaydından tekrar verildiyse `true`.",
-                "schema": {
-                  "type": "string",
-                  "enum": [
-                    "true"
-                  ]
                 }
               }
             },
