@@ -15,6 +15,7 @@
 - Kayıt anahtarı: API anahtarı kimliği + uç nokta + `Idempotency-Key`. İstek gövdesinin SHA-256 parmak izi saklanır.
 - Davranış: aynı anahtar ve aynı gövde → kayıtlı yanıt; farklı gövde → `IDEMPOTENCY_KEY_CONFLICT` (422); ilk istek sürerken → 409 (yeniden denenebilir).
 - Hata durumları (M11'de eklendi): işlem beklenmeyen bir istisnayla biterse yanıt kaydedilmez ve kilit bırakılır; anahtar yeniden kullanılabilir. İşlem tamamlandıktan sonra `complete` başarısız olursa (örn. depo erişilemez) istemciye işlemin gerçek yanıtı yine verilir ve hata loglanır. Kilit TTL dolana kadar kalır, bu sürede aynı anahtarla yapılan tekrar 409 alır. Burada 500 dönmek istemciyi tekrar denemeye, dolayısıyla çift tahsilata yöneltirdi.
+- Kapsam dışı uç (M12'de eklendi): `POST /v1/payments/3ds/init` için kayıt tutulmaz, `Idempotency-Key` yok sayılır. Yanıt, tarayıcının sağlayıcıya göndereceği formu ve onunla kart numarası ile CVV'yi taşıyabilir (PayTR; Faz 3'teki banka POS'larında da beklenir). Kaydedilseydi kart verisi TTL boyunca depoda kalırdı. Kural sağlayıcıya göre değişmez, böylece uç her sağlayıcıda aynı davranır. Başlatma para çekmediği için tekrarı güvenlidir.
 
 ## Değerlendirilen Alternatifler
 

@@ -28,7 +28,10 @@ export interface OperationRequest {
 export interface Operation {
   /** İstek gövdesi JSON olarak okunur mu? */
   readonly hasBody: boolean;
-  /** `Idempotency-Key` başlığı desteklenir mi? (yazma uçları) */
+  /**
+   * `Idempotency-Key` başlığı desteklenir mi? Yanıtı kart verisi taşıyabilen uçlarda
+   * `false` olmalıdır: kaydedilen yanıt TTL boyunca depoda kalır.
+   */
   readonly idempotent: boolean;
   /** Başarılı yanıtın durum kodu. */
   readonly successStatus: 200 | 201;
